@@ -4,13 +4,15 @@ import threading
 import time
 from datetime import datetime, timedelta
 from flask import request, jsonify
-from app import app
+from app import app, save_catalog_price
+from database import Vegetable, db
+from flask import render_template_string
 from payments import Payment, online_ready, verify_payment
 
 app.config.update(PUBLIC_SHOP=True, SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
                   SESSION_COOKIE_NAME="fbshop", SESSION_COOKIE_SECURE=True,
                   SESSION_COOKIE_SAMESITE="Lax")
-routes = {"/", "/script.js", "/style.css", "/winter-3d-background.svg",
+routes = {"/manage-prices", "/", "/script.js", "/style.css", "/winter-3d-background.svg",
           "/fresh-vegetable-catalog.png", "/market-vegetable-catalog.png",
           "/vegetables", "/customer/signup", "/customer/login", "/customer/logout",
           "/customer/me", "/orders", "/coupons/validate", "/payments/config",
@@ -27,6 +29,58 @@ def shop_access():
         return jsonify(error="JSON required"), 415
     if request.headers.get("Sec-Fetch-Site") == "cross-site" and request.method == "POST":
         return jsonify(error="Invalid origin"), 403
+
+
+@app.route("/manage-prices", methods=["GET", "POST"])
+def manage_prices():
+    key = os.getenv("PRICE_ADMIN_KEY", "")
+    if len(key) < 32:
+        return jsonify(error="Price management is disabled"), 404
+    if request.method == "POST":
+        supplied = request.headers.get("X-Price-Key", "")
+        if not secrets.compare_digest(supplied.encode(), key.encode()):
+            return jsonify(error="Invalid price management key"), 403
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or type(data.get("id")) is not int:
+            return jsonify(error="Choose a product"), 400
+        price = data.get("price")
+        if type(price) not in (int, float) or not 0 < price <= 100000 or round(price, 2) != price:
+            return jsonify(error="Enter a valid price per kg"), 400
+        product = db.session.get(Vegetable, data["id"])
+        if not product:
+            return jsonify(error="Unknown product"), 404
+        save_catalog_price(product, price)
+        db.session.commit()
+        return jsonify(price=product.price, name=product.name)
+    return render_template_string("""<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manage prices | FreshBasket</title>
+<style>body{background:#eef6f3;color:#153932;font:16px system-ui;margin:6vh auto;max-width:430px;padding:20px}
+form{background:white;padding:24px;border-radius:18px}input,select,button{display:block;box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid #bbd2cc;border-radius:8px;margin:6px 0 18px}button{background:#126249;color:white;cursor:pointer}a{color:#126249}</style>
+<a href="/">FreshBasket</a><h1>Manage prices</h1>
+<form id="editor" method="post">
+<label>Product<select id="product">{% for item in items %}<option value="{{item.id}}" data-rate="{{item.price}}">{{item.name}}</option>{% endfor %}</select></label>
+<label>Price per kg (INR)<input id="rate" type="number" min="0.01" max="100000" step="0.01" required></label>
+<label>Price management key<input id="key" type="password" autocomplete="off" required></label>
+<button>Save price</button><output role="status" id="result"></output></form>
+<script>
+const el = id => document.getElementById(id);
+const select = el("product");
+select.onchange = () => {el("rate").value=select.selectedOptions[0].dataset.rate};
+if(select.options.length) select.onchange();
+el("editor").onsubmit=async e=>{
+ e.preventDefault();
+ const button=e.target.querySelector("button");
+ button.disabled=true;
+ try {
+  const r=await fetch("/manage-prices",{method:"POST",headers:{"Content-Type":"application/json","X-Price-Key":el("key").value},
+   body:JSON.stringify({id:Number(select.value),price:Number(el("rate").value)})});
+  const data=await r.json();
+  if(!r.ok) throw Error(data.error);
+  location.reload();
+ } catch(err){el("result").textContent=err.message; button.disabled=false;}
+};
+</script>""", items=Vegetable.query.order_by(Vegetable.name).all()), 200, {"Cache-Control":"no-store"}
 
 
 @app.after_request

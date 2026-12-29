@@ -104,8 +104,8 @@ with app.app_context():
         db.session.commit()
 
     seed_vegetables = [
-        ("Tomatoes","other",40),("Spinach","leafy",30),("Potatoes","root",35),("Carrots","root",45),
-        ("Broccoli","other",60),("Cabbage","leafy",25),("Onions","root",30),("Capsicum","other",55),
+        ("Tomatoes","other",50),("Spinach","leafy",200),("Potatoes","root",40),("Carrots","root",45),
+        ("Broccoli","other",60),("Cabbage","leafy",25),("Onions","root",100),("Capsicum","other",55),
         ("Green Beans","other",70),("Peas","other",65),("Cauliflower","other",50),("Garlic","root",90),
         ("Ginger","root",85),("Turnip","root",40),("Radish","root",35),("Beetroot","root",50),
         ("Sweet Potato","root",55),("Pumpkin","other",45),("Bottle Gourd","other",40),("Bitter Gourd","other",45),
@@ -181,9 +181,9 @@ with app.app_context():
         ("Yardlong Beans","other",95),
     ]
     requested_vegetables = [
-        ("Tomato","other",40), ("Potato","root",35), ("Onion","root",30), ("Brinjal","other",40),
+        ("Tomato","other",50), ("Potato","root",40), ("Onion","root",100), ("Brinjal","other",40),
         ("Cauliflower","other",50), ("Cabbage","leafy",25), ("Carrot","root",45), ("Radish","root",35),
-        ("Cucumber","other",35), ("Spinach","leafy",30), ("Green Chilli","other",50), ("Capsicum","other",55),
+        ("Cucumber","other",35), ("Spinach","leafy",200), ("Green Chilli","other",50), ("Capsicum","other",55),
         ("Lady Finger","other",50), ("Bitter Gourd","other",45), ("Bottle Gourd","other",30),
         ("Ridge Gourd","other",40), ("Pumpkin","other",45), ("Sweet Potato","root",55), ("Garlic","root",90),
         ("Ginger","root",85), ("Peas","other",65), ("Beans","other",70), ("Beetroot","root",50),

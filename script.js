@@ -978,32 +978,54 @@ const chartNameAliases = {
     "Sweet Corn": "Corn"
 };
 
+let catalogRequest = 0;
+let catalogSnapshot = "";
 async function loadProducts() {
+    const requestId = ++catalogRequest;
     try {
         const response = await fetch("/vegetables", { cache: "no-store" });
         if (!response.ok) throw new Error("Could not load vegetables");
         const vegetables = await response.json();
-        if (vegetables.length) {
-            products = chartVegetableNames
-                .map(name => vegetables.find(vegetable => vegetable.name === name))
-                .filter(Boolean)
-                .map(vegetable => ({
-                    ...vegetable,
-                    image: vegetableEmoji[vegetable.name] || "🥬",
-                    sprite: catalogPositions[vegetable.name]
-                }));
-            cart.forEach(item => {
-                const latest = products.find(product => product.id === item.id);
-                if (latest) item.price = Number(latest.price);
-            });
+        if (requestId !== catalogRequest) return;
+        const snapshot = JSON.stringify(vegetables);
+        if (snapshot === catalogSnapshot) return;
+        const byName = new Map(vegetables.map(item => [item.name, item]));
+        products = chartVegetableNames.map(name => byName.get(name)).filter(Boolean)
+            .map(item => ({ ...item, image: vegetableEmoji[item.name] || "\u{1F96C}", sprite: catalogPositions[item.name] }));
+        let changed = false;
+        for (const item of cart) {
+            const latest = products.find(p => p.id === item.id);
+            if (latest && item.price !== latest.price) {
+                item.price = latest.price;
+                changed = true;
+            }
         }
+        if (changed && appliedCoupon) {
+            appliedCoupon = null;
+            document.getElementById("couponMessage").textContent = "Prices changed. Apply your coupon again.";
+        }
+        renderFilteredProducts();
+        renderRecentlyViewed();
+        const detail = products.find(p => p.id === activeReviewProductId);
+        const rate = document.querySelector("#productDetailsContent .detail-price");
+        if (detail && rate) {
+            rate.textContent = "Market rate: \u20b9" + formatRupees(detail.price) + " / kg";
+            setProductWeight(detail.id, getProductWeight(detail.id));
+        }
+        if (document.getElementById("cartModal").style.display === "flex") showCart();
+        if (changed && document.getElementById("checkoutReview").open && !submittingOrder) {
+            checkout();
+            document.getElementById("reviewMessage").textContent = "Prices changed. Review your new total.";
+        }
+        catalogSnapshot = snapshot;
     } catch (error) {
         console.warn(error.message);
     }
-    renderFilteredProducts();
-    renderRecentlyViewed();
-    if (document.getElementById("cartModal")?.style.display === "flex") showCart();
 }
+
+setInterval(() => {
+    if (!document.hidden) loadProducts();
+}, 10000);
 
 window.addEventListener("storage", event => {
     if (event.key === "freshBasketCatalogUpdatedAt") loadProducts();
