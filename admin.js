@@ -68,15 +68,75 @@ function renderStats(data) {
         `<article class="stat-card"><div><p>${["Daily", "Weekly", "Monthly"][index]} sales</p><strong>${cash(periods[key]?.sales)}</strong><small>${periods[key]?.orders || 0} orders</small></div></article>`
     ).join("");
 }
+const packWeights = [[250,"250 g"],[500,"500 g"],[1000,"1 kg"],[2000,"2 kg"]];
+const packPrice = (rate, grams) => Number((Number(rate) * grams / 1000).toFixed(2));
+
+function priceEditor(product, match) {
+    const grams = match?.[0] || 1000;
+    const options = packWeights.map(([g,label]) =>
+        `<option value="${g}" ${g === grams ? "selected" : ""}>${label}</option>`).join("");
+    return `<form class="pack-editor" data-rate-id="${product.id}">
+        <select aria-label="Weight for ${esc(product.name)}">${options}</select>
+        <input type="number" aria-label="Pack price for ${esc(product.name)}" required min="0.01" step="0.01" value="${packPrice(product.price,grams)}">
+        <button class="small-btn" type="submit">Save price</button>
+    </form><small class="pack-note" role="status">${cash(product.price)}/kg - all weights</small>`;
+}
+
+function bindPriceEditor(form) {
+    const product = products.find(p => p.id === Number(form.dataset.rateId));
+    const weight = form.querySelector("select");
+    const amount = form.querySelector("input");
+    const button = form.querySelector("button");
+    const note = form.nextElementSibling;
+    const rate = () => Number((amount.valueAsNumber * 1000 / Number(weight.value)).toFixed(2));
+    amount.oninput = () => {
+        note.textContent = amount.validity.valid ? cash(rate()) + "/kg - updates all weights" : "Enter a positive price";
+    };
+    weight.onchange = () => {
+        amount.value = packPrice(product.price, weight.value);
+        note.textContent = cash(product.price) + "/kg - all weights";
+    };
+    form.onsubmit = async event => {
+        event.preventDefault();
+        if (button.disabled || !form.reportValidity()) return;
+        const price = rate();
+        if (price <= 0 || packPrice(price, weight.value) !== amount.valueAsNumber) {
+            note.textContent = "Use a price that converts to whole paise per kg.";
+            return;
+        }
+        if (amount.valueAsNumber === packPrice(product.price, weight.value)) {
+            note.textContent = "No change - " + cash(product.price) + "/kg";
+            return;
+        }
+        button.disabled = weight.disabled = amount.disabled = true;
+        try {
+            await api(`/vegetables/${product.id}`,body("PUT",{price}));
+            product.price = price;
+            note.textContent = "Saved " + cash(price) + "/kg";
+            if (Number($("productId").value) === product.id) $("productPrice").value = price;
+            try { localStorage.setItem("freshBasketCatalogUpdatedAt", String(Date.now())); } catch {}
+            toast(product.name + " updated to " + cash(price) + "/kg");
+        } catch (error) {
+            note.textContent = error.message;
+        } finally {
+            button.disabled = weight.disabled = amount.disabled = false;
+        }
+    };
+}
+
 function renderProducts() {
     const query = $("productSearchInput").value.trim().toLocaleLowerCase("en-IN");
-    const visibleProducts = products.filter(product =>
+    const priceQuery = query.replace(/^\u20b9\s*/, "");
+    const matchPrice = p => /^\d+(\.\d{1,2})?$/.test(priceQuery) &&
+        packWeights.find(([g]) => packPrice(p.price,g) === Number(priceQuery));
+    const visibleProducts = products.filter(product => matchPrice(product) ||
         `${product.name} ${product.category} ${product.description || ""}`.toLocaleLowerCase("en-IN").includes(query)
     );
     $("productSearchSummary").textContent = query
         ? `${visibleProducts.length} of ${products.length} vegetables`
         : `${products.length} vegetables`;
-    $("productsTable").innerHTML = visibleProducts.map(p => `<tr><td><strong>${esc(p.name)}</strong><small>${esc(p.description || "Fresh market produce")}</small></td><td>${esc(p.category)}</td><td>${cash(p.price)}</td><td><span class="stock-qty ${p.stock <= 10 ? "low" : ""}">${Number(p.stock || 0)}</span></td><td><div class="row-actions"><button class="small-btn" data-edit-product="${p.id}">Edit</button><button class="small-btn danger" data-delete-product="${p.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No matching vegetables found.</td></tr>`;
+    $("productsTable").innerHTML = visibleProducts.map(p => `<tr><td><strong>${esc(p.name)}</strong><small>${esc(p.description || "Fresh market produce")}</small></td><td>${esc(p.category)}</td><td>${priceEditor(p,matchPrice(p))}</td><td><span class="stock-qty ${p.stock <= 10 ? "low" : ""}">${Number(p.stock || 0)}</span></td><td><div class="row-actions"><button class="small-btn" data-edit-product="${p.id}">Edit</button><button class="small-btn danger" data-delete-product="${p.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No matching vegetables found.</td></tr>`;
+    $("productsTable").querySelectorAll(".pack-editor").forEach(bindPriceEditor);
     document.querySelectorAll("[data-edit-product]").forEach(button => button.onclick = () => editProduct(Number(button.dataset.editProduct)));
     document.querySelectorAll("[data-delete-product]").forEach(button => button.onclick = () => deleteProduct(Number(button.dataset.deleteProduct)));
 }
