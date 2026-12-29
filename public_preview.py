@@ -3,9 +3,9 @@ import secrets
 import threading
 import time
 from datetime import datetime, timedelta
-from flask import request, jsonify
+from flask import request, jsonify, session
 from app import app, save_catalog_price
-from database import Vegetable, db
+from database import Vegetable, Admin, db
 from flask import render_template_string
 from payments import Payment, online_ready, verify_payment
 
@@ -19,8 +19,48 @@ routes = {"/manage-prices", "/", "/script.js", "/style.css", "/winter-3d-backgro
           "/delivery-location", "/delivery/eta"}
 
 
+admin_pages = {"/admin", "/admin.css", "/admin.js", "/admin/session"}
+admin_actions = {
+    "admin_change_password", "admin_logout", "admin_analytics", "admin_coupons",
+    "get_customers", "update_customer", "get_orders", "update_order", "manage_coupon",
+    "add_vegetable", "edit_vegetable", "delete_vegetable", "update_price",
+}
+login_attempts = {}
+login_lock = threading.Lock()
+
+
+def login_allowed():
+    # Bound failed sign-ins per client, including concurrent requests.
+    client = request.access_route[-1] if request.access_route else request.remote_addr
+    now = time.monotonic()
+    with login_lock:
+        for ip, (_, end) in list(login_attempts.items()):
+            if end <= now:
+                del login_attempts[ip]
+        attempts, end = login_attempts.get(client, (0, now + 300))
+        if attempts >= 10:
+            return False
+        login_attempts[client] = (attempts + 1, end)
+        return True
+
+
 @app.before_request
 def shop_access():
+    if request.path in admin_pages:
+        return
+    if request.endpoint in admin_actions or request.endpoint == "admin_login":
+        if request.method in {"POST", "PUT", "DELETE"}:
+            if request.headers.get("X-FreshBasket-Admin") != "1" or request.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+                return jsonify(error="Open the dashboard on this store"), 403
+            if request.method != "DELETE" and request.endpoint != "admin_logout" and not request.is_json:
+                return jsonify(error="JSON required"), 415
+        if request.endpoint == "admin_login":
+            if not login_allowed():
+                return jsonify(error="Too many sign-ins. Try again in five minutes."), 429
+            return
+        if not session.get("admin_id") or not db.session.get(Admin, session["admin_id"]):
+            return jsonify(error="Unauthorized"), 401
+        return
     if (request.path not in routes and request.endpoint not in
             {"confirm_payment", "track_order"} and not request.path.startswith(
                 ("/vegetable-images/", "/locations/"))):
@@ -85,6 +125,9 @@ el("editor").onsubmit=async e=>{
 
 @app.after_request
 def compress(response):
+    if request.path.startswith("/admin"):
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Frame-Options"] = "DENY"
     import gzip
     if request.path in ("/script.js", "/style.css", "/", "/vegetables") and response.status_code == 200:
         response.vary.add("Accept-Encoding")
