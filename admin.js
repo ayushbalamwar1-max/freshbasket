@@ -120,13 +120,14 @@ function bindPriceEditor(form) {
 }
 
 function renderProducts() {
-    const query = $("productSearchInput").value.trim().toLocaleLowerCase("en-IN");
+    const query = vegetableQuery($("productSearchInput").value);
     const priceQuery = query.replace(/^\u20b9\s*/, "");
     const matchPrice = p => /^\d+(\.\d{1,2})?$/.test(priceQuery) &&
         packWeights.find(([g]) => addPrice(p,g) === Number(priceQuery));
     const visibleProducts = products.filter(product => matchPrice(product) ||
         `${product.name} ${product.category} ${product.description || ""}`.toLocaleLowerCase("en-IN").includes(query)
     );
+    if (query) visibleProducts.sort((a,b) => Number(b.name.toLowerCase() === query) - Number(a.name.toLowerCase() === query));
     $("productSearchSummary").textContent = query
         ? `${visibleProducts.length} of ${products.length} vegetables`
         : `${products.length} vegetables`;
@@ -136,38 +137,24 @@ function renderProducts() {
     document.querySelectorAll("[data-delete-product]").forEach(button => button.onclick = () => deleteProduct(Number(button.dataset.deleteProduct)));
 }
 const productSearchInput = $("productSearchInput");
-$("productSearchButton").addEventListener("click", renderProducts);
-productSearchInput.addEventListener("input", renderProducts);
-productSearchInput.addEventListener("keydown", event => {
-    if (event.key === "Enter") {
-        event.preventDefault();
-        renderProducts();
-    }
-});
-$("productVoiceButton").addEventListener("click", () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-        toast("Voice search is not available in this browser.");
+function submitProductSearch() {
+    if (!productSearchInput.value.trim()) {
+        productSearchInput.focus();
         return;
     }
-    const recognition = new SpeechRecognition();
-    const button = $("productVoiceButton");
-    recognition.lang = "en-IN";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    button.classList.add("listening");
-    button.setAttribute("aria-pressed", "true");
-    recognition.onresult = event => {
-        productSearchInput.value = event.results[0][0].transcript.trim();
-        renderProducts();
-    };
-    recognition.onerror = () => toast("Could not hear that. Try the search box.");
-    recognition.onend = () => {
-        button.classList.remove("listening");
-        button.setAttribute("aria-pressed", "false");
-    };
-    try { recognition.start(); } catch { recognition.onend(); }
-});// Search the visible storefront catalog by text or voice.
+    productSearchInput.blur();
+    renderProducts();
+    $("productSearchSummary").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("productSearchButton").addEventListener("click", submitProductSearch);
+productSearchInput.addEventListener("input", renderProducts);
+productSearchInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        submitProductSearch();
+    }
+});
+bindVegetableVoice($("productVoiceButton"), productSearchInput, submitProductSearch, toast);
 
 function renderInventory() { $("inventoryTable").innerHTML = products.map(p => `<tr><td><strong>${esc(p.name)}</strong></td><td>${esc(p.category)}</td><td><input type="number" min="0" step="1" value="${Number(p.stock || 0)}" data-stock="${p.id}" aria-label="${esc(p.name)} stock"></td><td><span class="pill ${p.stock <= 10 ? "pending" : ""}">${p.stock <= 10 ? "Low stock" : "In stock"}</span></td><td><button class="small-btn" data-save-stock="${p.id}">Save stock</button></td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No inventory records.</td></tr>`; document.querySelectorAll("[data-save-stock]").forEach(button => button.onclick = async () => { const item = products.find(p => p.id === Number(button.dataset.saveStock)); const stock = Number(document.querySelector(`[data-stock="${item.id}"]`).value); try { await api(`/vegetables/${item.id}`, body("PUT", {stock})); toast(`${item.name} stock updated`); await loadAll(); } catch (e) { toast(e.message); } }); }
 const statuses = ["Pending","Confirmed","Packed","Out for delivery","Delivered","Cancelled"];

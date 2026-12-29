@@ -592,7 +592,7 @@ function closeCart() {
 
 const searchInput = document.getElementById("headerSearch");
 function renderFilteredProducts() {
-    const value = (searchInput?.value || "").trim().toLowerCase();
+    const value = vegetableQuery(searchInput.value);
     const priceBand = document.getElementById("priceFilter")?.value || "all";
     const sortOrder = document.getElementById("sort")?.value || "featured";
     const filtered = products.filter(product => {
@@ -608,6 +608,7 @@ function renderFilteredProducts() {
             (priceBand === "over100" && product.price > 100);
         return categoryMatches && priceMatches && product.name.toLowerCase().includes(value);
     });
+    if (value && sortOrder === "featured") filtered.sort((a,b) => Number(b.name.toLowerCase() === value) - Number(a.name.toLowerCase() === value));
     if (sortOrder === "low") filtered.sort((a, b) => a.price - b.price);
     if (sortOrder === "high") filtered.sort((a, b) => b.price - a.price);
     displayProducts(filtered);
@@ -615,9 +616,25 @@ function renderFilteredProducts() {
     if (resultCount) resultCount.textContent = `${filtered.length} ${filtered.length === 1 ? "item" : "items"}`;
 }
 
-if (searchInput) {
-    searchInput.addEventListener("input", renderFilteredProducts);
+function submitVegetableSearch() {
+    if (!searchInput.value.trim()) {
+        searchInput.focus();
+        return;
+    }
+    searchInput.blur();
+    document.getElementById("priceFilter").value = "all";
+    filterCategory("all", false);
+    document.getElementById("shop").scrollIntoView({behavior:"smooth",block:"start"});
 }
+searchInput.addEventListener("input", renderFilteredProducts);
+searchInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        submitVegetableSearch();
+    }
+});
+document.getElementById("searchButton").addEventListener("click", submitVegetableSearch);
+bindVegetableVoice(document.getElementById("voiceSearchButton"), searchInput, submitVegetableSearch, showToast);
 
 document.getElementById("priceFilter").addEventListener("change", renderFilteredProducts);
 document.getElementById("sort").addEventListener("change", renderFilteredProducts);
@@ -625,7 +642,7 @@ document.getElementById("sort").addEventListener("change", renderFilteredProduct
 
 // Category Filter
 
-function filterCategory(category) {
+function filterCategory(category, scroll = true) {
 
     selectedCategory = category;
 
@@ -638,7 +655,7 @@ function filterCategory(category) {
     });
     renderFilteredProducts();
 
-    if (window.innerWidth > 560) document.getElementById("shop").scrollIntoView({ behavior: "smooth" });
+    if (scroll && window.innerWidth > 560) document.getElementById("shop").scrollIntoView({ behavior: "smooth" });
 
 }
 
@@ -1400,70 +1417,6 @@ if (savedLocation) {
     }
     if (savedLocation.latitude != null && savedLocation.longitude != null) {
         updateDeliveryEta(savedLocation.latitude, savedLocation.longitude);
-    }
-}
-
-const headerSearch = document.getElementById("headerSearch");
-const voiceSearchButton = document.getElementById("voiceSearchButton");
-if (voiceSearchButton) {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-        voiceSearchButton.addEventListener("click", () => {
-            showToast("Voice search needs Chrome or another browser with speech recognition support.");
-        });
-    } else {
-        const voiceRecognition = new SpeechRecognition();
-        voiceRecognition.lang = "en-IN";
-        voiceRecognition.interimResults = false;
-        voiceRecognition.continuous = false;
-        voiceRecognition.maxAlternatives = 1;
-
-        voiceSearchButton.addEventListener("click", () => {
-            if (voiceSearchButton.classList.contains("listening")) {
-                voiceRecognition.stop();
-                return;
-            }
-            try {
-                voiceRecognition.start();
-            } catch (error) {
-                showToast("Microphone is busy. Wait a moment and try again.");
-            }
-        });
-
-        voiceRecognition.onstart = () => {
-            voiceSearchButton.classList.add("listening");
-            voiceSearchButton.setAttribute("aria-pressed", "true");
-            voiceSearchButton.title = "Listening. Tap to stop";
-            showToast("Listening. Say a vegetable name.");
-        };
-
-        voiceRecognition.onresult = event => {
-            const transcript = event.results && event.results[0] && event.results[0][0]
-                ? event.results[0][0].transcript.trim()
-                : "";
-            if (!transcript || !headerSearch) return;
-            headerSearch.value = transcript;
-            headerSearch.dispatchEvent(new Event("input", { bubbles: true }));
-            document.getElementById("shop").scrollIntoView({ behavior: "smooth", block: "start" });
-        };
-
-        voiceRecognition.onerror = event => {
-            const messages = {
-                "not-allowed": "Allow microphone access in your browser settings, then try again.",
-                "service-not-allowed": "Voice search is blocked by this browser.",
-                "audio-capture": "No microphone was found on this device.",
-                "no-speech": "I didn't hear anything. Tap the mic and try again.",
-                "network": "Voice search needs an internet connection."
-            };
-            showToast(messages[event.error] || "Voice search stopped. Please try again.");
-        };
-
-        const stopVoiceSearch = () => {
-            voiceSearchButton.classList.remove("listening");
-            voiceSearchButton.setAttribute("aria-pressed", "false");
-            voiceSearchButton.title = "Search with voice";
-        };
-        voiceRecognition.onend = stopVoiceSearch;
     }
 }
 

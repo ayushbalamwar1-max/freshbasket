@@ -12,7 +12,7 @@ from payments import Payment, online_ready, verify_payment
 app.config.update(PUBLIC_SHOP=True, SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
                   SESSION_COOKIE_NAME="fbshop", SESSION_COOKIE_SECURE=True,
                   SESSION_COOKIE_SAMESITE="Lax")
-routes = {"/manage-prices", "/", "/script.js", "/style.css", "/winter-3d-background.svg",
+routes = {"/search.js", "/manage-prices", "/", "/script.js", "/style.css", "/winter-3d-background.svg",
           "/fresh-vegetable-catalog.png", "/market-vegetable-catalog.png",
           "/vegetables", "/customer/signup", "/customer/login", "/customer/logout",
           "/customer/me", "/orders", "/coupons/validate", "/payments/config",

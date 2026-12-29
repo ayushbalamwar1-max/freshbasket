@@ -1699,3 +1699,9 @@ footer { background: #10291f; color: white; text-align: center; padding: 40px; l
   background-position: inherit;
   background-repeat: no-repeat;
 }
+
+.header-search input { flex: 1 1 0; min-width: 0; }
+.header-search .voice-search-button { color: inherit; }
+.header-search .voice-search-button.listening { color: #fff; background: #bd2842; }
+#shop { scroll-margin-top: 100px; }
+@media (max-width: 760px) { #shop { scroll-margin-top: 180px; } }

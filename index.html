@@ -7,7 +7,7 @@
     <title>FreshBasket by Ayush Balamwar | Online Vegetable Store</title>
     <meta name="description" content="FreshBasket by Ayush Balamwar — shop fresh vegetables and get them delivered to your door.">
 
-    <link rel="stylesheet" href="style.css?v=winter-wonderland-v16">
+    <link rel="stylesheet" href="style.css?v=search-v17">
 </head>
 
 <body class="loading">
@@ -58,9 +58,9 @@
         <span class="location-chevron" aria-hidden="true">⌄</span>
     </button>
 
-    <div class="header-search">
-        <span aria-hidden="true"></span>
-        <input id="headerSearch" type="search" placeholder="Search vegetables" autocomplete="off">
+    <div class="header-search" role="search">
+        <button type="button" id="searchButton" class="voice-search-button" aria-label="Search vegetables" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10" cy="10" r="7" fill="none"/><path d="M15 15L21 21"/></svg></button>
+        <input id="headerSearch" aria-label="Vegetable name" enterkeyhint="search" type="search" placeholder="Search vegetables" autocomplete="off">
         <button id="voiceSearchButton" class="voice-search-button" type="button" aria-label="Search with voice" aria-pressed="false" title="Search with voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2Z"/></svg></button>
     </div>
 
@@ -422,7 +422,8 @@
     <button type="button" class="main-btn" id="reviewAction"></button>
     <button type="button" style="width:100%;padding:12px;background:transparent;color:inherit;border:none;cursor:pointer" onclick="this.closest('dialog').close()">Back to cart</button>
 </dialog>
-<script src="script.js?v=selling-price-10"></script>
+<script src="search.js?v=1"></script>
+<script src="script.js?v=search-11"></script>
 <script>
     window.addEventListener("load", () => {
         window.setTimeout(() => {

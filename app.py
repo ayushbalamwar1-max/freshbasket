@@ -251,7 +251,7 @@ def index():
 
 @app.route("/<path:filename>")
 def frontend_files(filename):
-    if filename in {"admin.html", "admin.js", "admin.css", "winter-3d-background.svg", "style.css", "script.js", "fresh-vegetable-catalog.png", "market-vegetable-catalog.png"} or filename.startswith("vegetable-images/"):
+    if filename in {"search.js", "admin.html", "admin.js", "admin.css", "winter-3d-background.svg", "style.css", "script.js", "fresh-vegetable-catalog.png", "market-vegetable-catalog.png"} or filename.startswith("vegetable-images/"):
         return send_from_directory(BASE_DIR, filename)
     return ("Not Found", 404)
 
