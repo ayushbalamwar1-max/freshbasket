@@ -1660,11 +1660,11 @@ footer { background: #10291f; color: white; text-align: center; padding: 40px; l
 .detail-weight-row { max-width: 260px; margin: 14px 0; }
 .detail-selected-price { margin: 12px 0; color: var(--market-muted); font-size: 13px; }
 .detail-selected-price strong { color: var(--market-text); font-size: 18px; }
-[data-theme="winter"] #shop .product { height: auto; min-height: 355px; }
-[data-theme="winter"] .compact-products .product { height: auto; min-height: 350px; }
+#shop .product { height: auto; min-height: 355px; }
+.compact-products .product { height: auto; min-height: 350px; }
 @media (max-width: 560px) {
-  [data-theme="winter"] #shop .product { min-height: 345px; padding: 10px; }
-  [data-theme="winter"] .compact-products .product { min-height: 340px; }
+  #shop .product { min-height: 345px; padding: 10px; }
+  .compact-products .product { min-height: 340px; }
   .product-weight-select { max-width: 94px; }
 }
 
