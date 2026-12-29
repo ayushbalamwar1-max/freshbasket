@@ -1,0 +1,443 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FreshBasket by Ayush Balamwar | Online Vegetable Store</title>
+    <meta name="description" content="FreshBasket by Ayush Balamwar — shop fresh vegetables and get them delivered to your door.">
+
+    <link rel="stylesheet" href="style.css?v=winter-wonderland-v16">
+</head>
+
+<body class="loading">
+
+<div class="snowfall" id="seasonalSnowfall" aria-hidden="true" hidden></div>
+
+<div class="loading-splash" id="loadingSplash" role="status" aria-label="Loading FreshBasket">
+    <div class="loading-splash-content">
+        <div class="loading-logo">🌿 <span>FreshBasket</span></div>
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <p>Fresh produce, coming right up...</p>
+    </div>
+</div>
+
+<!-- Top Bar -->
+<div class="topbar">
+    <span>Fresh & Healthy | Free delivery above ₹499</span>
+    <button class="theme-toggle" type="button" aria-expanded="false" aria-controls="themePanel">
+        <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.55-4 1.2 1.2 0 0 1 .8-2.1H18a3 3 0 0 0 3-3c0-4.95-4.03-8.9-9-8.9ZM7.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg> Change colour
+    </button>
+</div>
+
+<aside class="theme-panel" id="themePanel" aria-label="Choose website colour">
+    <p>Choose a palette</p>
+    <button id="autoSeasonalTheme" class="auto-seasonal-theme" type="button">❄ Auto seasonal theme</button>
+    <small id="themeModeLabel" class="theme-mode-label" aria-live="polite"></small>
+    <div class="swatches">
+        <button class="swatch" data-theme="forest" style="--swatch:#16834a" aria-label="Forest green"></button>
+        <button class="swatch" data-theme="sunset" style="--swatch:#e86a33" aria-label="Sunset orange"></button>
+        <button class="swatch" data-theme="berry" style="--swatch:#9b3f76" aria-label="Berry pink"></button>
+        <button class="swatch" data-theme="ocean" style="--swatch:#2677a8" aria-label="Ocean blue"></button>
+        <button class="swatch active" data-theme="winter" style="--swatch:#9bdcff" aria-label="Winter ice blue" title="Winter ice blue"></button>
+        <button class="swatch" data-theme="midnight" style="--swatch:#090a0d" aria-label="Black" title="Black"></button>
+    </div>
+</aside>
+
+<!-- Navbar -->
+<header>
+
+    <div class="logo"><span class="logo-mark">FB</span> FreshBasket</div>
+
+    <button class="location-picker" type="button" onclick="openLocationPicker()" aria-label="Choose delivery location">
+        <span class="location-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-13a7 7 0 1 0-14 0c0 6.8 7 13 7 13Zm0-9.5A3.5 3.5 0 1 1 12 5.5a3.5 3.5 0 0 1 0 7Z"/></svg></span>
+        <span class="location-copy">
+            <small id="deliveryEta" class="delivery-eta">Set delivery time</small>
+            <strong id="headerLocation">Set location</strong>
+        </span>
+        <span class="location-chevron" aria-hidden="true">⌄</span>
+    </button>
+
+    <div class="header-search">
+        <span aria-hidden="true"></span>
+        <input id="headerSearch" type="search" placeholder="Search vegetables" autocomplete="off">
+        <button id="voiceSearchButton" class="voice-search-button" type="button" aria-label="Search with voice" aria-pressed="false" title="Search with voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2Z"/></svg></button>
+    </div>
+
+    <nav aria-label="Main navigation">
+        <a href="#home">Home</a>
+        <a href="#categories">Categories</a>
+        <a href="#shop">Shop</a>
+        <a href="#about">About</a>
+    </nav>
+
+    <div class="nav-buttons">
+
+        <button class="theme-toggle" type="button" aria-expanded="false" aria-controls="themePanel" title="Change theme"><svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.55-4 1.2 1.2 0 0 1 .8-2.1H18a3 3 0 0 0 3-3c0-4.95-4.03-8.9-9-8.9ZM7.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg> Theme</button>
+
+        <button class="login-button" onclick="openLogin()">Login</button>
+
+        <button class="track-order-button" type="button" onclick="openOrderTracking()">Track order</button>
+
+        <button class="cart-button" onclick="showCart()">
+             Cart (<span id="cartCount">0</span>)
+        </button>
+
+    </div>
+
+</header>
+
+<div class="mobile-category-nav" aria-label="Quick vegetable categories">
+    <button class="active" type="button" data-category="all" onclick="filterCategory('all')">All</button>
+    <button type="button" data-category="leafy" onclick="filterCategory('leafy')">Leafy</button>
+    <button type="button" data-category="root" onclick="filterCategory('root')">Roots</button>
+    <button type="button" data-category="fresh" onclick="filterCategory('fresh')">Fresh</button>
+    <button type="button" data-category="seasonal" onclick="filterCategory('seasonal')">Seasonal</button>
+    <button type="button" data-category="wishlist" onclick="filterCategory('wishlist')">Saved</button>
+</div>
+
+<div class="modal" id="locationModal">
+    <div class="modal-content location-modal-content">
+        <span class="close" onclick="closeLocationPicker()">×</span>
+        <h2>Your location</h2>
+        <p class="location-helper">Add an address or use your current location.</p>
+
+        <button class="location-current" type="button" onclick="useCurrentLocation()">
+            <span id="liveLocationButtonText"> Use live location</span>
+        </button>
+        <div id="savedLocations" class="saved-locations"></div>
+
+        <div class="location-search-wrap">
+            <input id="locationSearch" type="search" placeholder="Search city, area or pincode" autocomplete="off">
+            <div id="locationResults" class="location-results"></div>
+            <div id="areaResults" class="area-results"></div>
+        </div>
+
+        <div class="location-divider"><span>or enter manually</span></div>
+
+        <form id="locationForm">
+            <label for="locationAddress">Address / area</label>
+            <input id="locationAddress" type="text" placeholder="House no., area, landmark" required>
+
+            <label for="locationPincode">Pincode</label>
+            <input id="locationPincode" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit pincode">
+            <p id="locationMatch" class="location-message"></p>
+
+            <button class="main-btn" type="submit">Save location</button>
+        </form>
+        <p id="locationMessage" class="location-message" role="status"></p>
+        <a id="locationMapLink" class="location-map-link" href="#" target="_blank" rel="noreferrer" hidden>Open location in Google Maps ↗</a>
+        <button id="copyDeliveryLink" class="location-share-link" type="button" onclick="copyDeliveryLocationLink()" hidden>Copy delivery link</button>
+    </div>
+</div>
+
+<!-- Hero Section -->
+<section class="hero" id="home">
+
+    <div class="hero-content">
+
+        <p class="eyebrow">❄ Snow-kissed seasonal harvest</p>
+        <h1>Winter vegetables,<br><span>fresh from the market.</span></h1>
+
+        <p class="hero-copy">Crisp greens, hearty roots and fresh winter favourites for cosy meals.</p>
+
+        <a href="#shop" class="shop-btn">Shop Now →</a>
+
+    </div>
+
+    <div class="hero-art" aria-label="Illustration of fresh vegetables">
+        <div class="sun"></div>
+        <div class="leaf leaf-one">✦</div>
+        <div class="leaf leaf-two">✦</div>
+        <div class="basket">
+            <span class="produce broccoli">●</span>
+            <span class="produce tomato">●</span>
+            <span class="produce carrot">◆</span>
+            <span class="produce cabbage">●</span>
+            <div class="basket-rim"></div>
+        </div>
+        <div class="ground"></div>
+    </div>
+
+</section>
+
+<!-- Categories -->
+<section class="section" id="categories">
+
+    <p class="section-kicker">Browse the harvest</p>
+    <h2>Shop by category</h2>
+
+    <div class="categories">
+
+        <div class="category active" data-category="all" onclick="filterCategory('all')">
+            🍅
+            <h3>All Vegetables</h3>
+        </div>
+
+        <div class="category" data-category="leafy" onclick="filterCategory('leafy')">
+            🥬
+            <h3>Leafy Vegetables</h3>
+        </div>
+
+        <div class="category" data-category="root" onclick="filterCategory('root')">
+            🥔
+            <h3>Root Vegetables</h3>
+        </div>
+
+        <div class="category" data-category="fresh" onclick="filterCategory('fresh')">
+            🥦
+            <h3>Fresh Vegetables</h3>
+        </div>
+
+        <div class="category" data-category="seasonal" onclick="filterCategory('seasonal')">
+            ❄
+            <h3>Seasonal Picks</h3>
+        </div>
+
+    </div>
+
+</section>
+
+<section class="fresh-extras section" aria-label="FreshBasket extras">
+    <div class="offer-banner"><div><p class="section-kicker">❄ Winter market specials</p><h2>Warm meals start fresh</h2><p>Save with <strong>FRESH10</strong> or get ₹50 off orders over ₹500 with <strong>GREEN50</strong>.</p></div><span class="offer-badge">Up to 10% off</span></div>
+</section>
+
+<!-- Products -->
+<section class="section" id="shop">
+    <div class="mobile-section-heading">
+        <div><p class="section-kicker">Picked fresh for you</p><h2>Fresh vegetables</h2></div>
+        <span class="mobile-result-count" id="mobileResultCount">50 items</span>
+    </div>
+    <div class="catalog-toolbar">
+        <label for="priceFilter">Price</label>
+        <select id="priceFilter" aria-label="Filter vegetables by price">
+            <option value="all">Any price</option>
+            <option value="under50">Under ₹50</option>
+            <option value="50to100">₹50–₹100</option>
+            <option value="over100">Over ₹100</option>
+        </select>
+        <label class="sort-label" for="sort">Sort</label>
+        <select id="sort" aria-label="Sort vegetables by price">
+            <option value="featured">Featured</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+        </select>
+    </div>
+    <div class="products" id="productList"></div>
+</section>
+
+<section class="section extras-products" id="frequentlyBoughtSection" hidden><p class="section-kicker">Pairs well with your picks</p><h2>Frequently bought together</h2><div class="products compact-products" id="frequentlyBoughtList"></div></section>
+<section class="section extras-products" id="recentlyViewedSection" hidden><p class="section-kicker">Your browsing history</p><h2>Recently viewed</h2><div class="products compact-products" id="recentProductList"></div></section>
+
+<section class="order-tracking-section" id="orderTracking">
+    <div class="tracking-copy">
+        <p class="section-kicker">From our farm to your door</p>
+        <h2>Track your delivery</h2>
+        <p>Enter your order number to see its latest status.</p>
+    </div>
+    <form id="trackingForm" class="tracking-form">
+        <label for="trackingOrderId">Order number</label>
+        <div class="tracking-input-row">
+            <input id="trackingOrderId" type="number" min="1" inputmode="numeric" placeholder="e.g. 1042" required>
+            <button type="submit">Track order</button>
+        </div>
+        <a id="trackingMapLink" class="tracking-map-link" href="#" target="_blank" rel="noreferrer" hidden>Open delivery area in Google Maps ↗</a>
+    </form>
+    <button id="orderNotificationsButton" class="notification-button" type="button" onclick="enableOrderNotifications()"><svg class="notification-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6-2-2V9a5 5 0 0 0-4-4.9V3a1 1 0 0 0-2 0v1.1A5 5 0 0 0 7 9v5l-2 2v2h14v-2Z"/></svg><span id="orderNotificationLabel">Enable order notifications</span></button>
+    <div id="trackingResult" class="tracking-result" aria-live="polite"></div>
+</section>
+
+<!-- Benefits -->
+<section class="benefits" id="about">
+
+    <div>🌿 100% Organic</div>
+
+    <div>🚚 Fast Delivery</div>
+
+    <div> Secure Payment</div>
+
+    <div>🎧 24/7 Support</div>
+
+</section>
+
+<!-- Footer -->
+<footer>
+
+    <h2>🌿 FreshBasket</h2>
+
+    <p><a href="/admin">Admin dashboard</a></p>
+    <p>Eat Fresh. Live Healthy.</p>
+
+    <p>FreshBasket by Ayush Balamwar</p>
+    <p>© 2026 FreshBasket. All Rights Reserved.</p>
+
+</footer>
+
+<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a href="#home" class="mobile-bottom-link active"><span aria-hidden="true"></span><small>Home</small></a>
+    <a href="#shop" class="mobile-bottom-link"><span aria-hidden="true"></span><small>Shop</small></a>
+    <a href="#categories" class="mobile-bottom-link"><span aria-hidden="true"></span><small>Categories</small></a>
+    <a href="#orderTracking" class="mobile-bottom-link"><span aria-hidden="true"></span><small>Track</small></a>
+    <button type="button" class="mobile-bottom-link" onclick="showCart()"><span aria-hidden="true"></span><small>Cart</small><b id="mobileCartCount">0</b></button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<!-- Cart Modal -->
+<div class="modal" id="cartModal">
+
+    <div class="modal-content">
+
+        <span class="close" onclick="closeCart()">×</span>
+
+        <h2> Your Shopping Cart</h2>
+
+        <div id="cartItems"></div>
+
+        <div class="coupon-row">
+            <label for="couponCode">Coupon code</label>
+            <div><input id="couponCode" type="text" placeholder="Try FRESH10"><button type="button" onclick="applyCoupon()">Apply</button></div>
+            <p id="couponMessage" role="status"></p>
+        </div>
+
+        <h3 id="total">Total: ₹0</h3>
+
+        <div id="cartSummary" class="cart-summary"></div>
+        <fieldset class="delivery-options delivery-slot-options"><legend>Choose a delivery slot</legend><label for="deliverySlot">Delivery time</label><select id="deliverySlot"><option value="asap">As soon as possible</option><option value="today-evening">Today, 6–8 PM</option><option value="tomorrow-morning">Tomorrow, 8–10 AM</option></select></fieldset>
+        <fieldset class="delivery-options">
+            <legend>Delivery option</legend>
+            <label>
+                <input type="radio" name="deliveryType" value="standard" checked>
+                <span id="standardDeliveryLabel">Standard — 1-2 days (Free)</span>
+            </label>
+            <label>
+                <input type="radio" name="deliveryType" value="fast">
+                <span id="fastDeliveryLabel">Fast — 30-60 minutes (₹50)</span>
+            </label>
+        </fieldset>
+
+        <fieldset class="payment-options">
+            <legend>Payment method</legend>
+            <label><input type="radio" name="paymentMethod" value="upi"><span>UPI</span></label>
+            <label><input type="radio" name="paymentMethod" value="qr"><span>QR</span></label>
+            <label><input type="radio" name="paymentMethod" value="card"><span>Card</span></label>
+            <label><input type="radio" name="paymentMethod" value="cod" checked><span>Cash on delivery</span></label>
+            <small class="payment-note" role="status">Pay in cash when your order arrives.</small>
+        </fieldset>
+
+        <button class="main-btn" onclick="checkout()">
+            Proceed to Checkout
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- Login / Signup Modal -->
+<div class="modal" id="productDetailsModal">
+    <div class="modal-content product-details-modal">
+        <button class="close" type="button" onclick="closeProductDetails()" aria-label="Close product details">×</button>
+        <div id="productDetailsContent"></div>
+        <section class="review-panel">
+            <h3>Customer reviews</h3>
+            <div id="productReviews" class="product-reviews"></div>
+            <form id="reviewForm">
+                <label for="reviewRating">Your rating</label>
+                <select id="reviewRating" required>
+                    <option value="5">â˜…â˜…â˜…â˜…â˜… - Excellent</option>
+                    <option value="4">â˜…â˜…â˜…â˜…â˜† - Good</option>
+                    <option value="3">â˜…â˜…â˜…â˜†â˜† - Okay</option>
+                    <option value="2">â˜…â˜…â˜†â˜†â˜† - Poor</option>
+                    <option value="1">â˜…â˜†â˜†â˜†â˜† - Bad</option>
+                </select>
+                <label for="reviewComment">Your review</label>
+                <textarea id="reviewComment" maxlength="500" placeholder="How was this vegetable?" rows="3"></textarea>
+                <button type="submit" class="main-btn">Submit review</button>
+            </form>
+        </section>
+    </div>
+</div>
+
+<div class="modal" id="loginModal">
+
+    <div class="modal-content">
+
+        <span class="close" onclick="closeLogin()">×</span>
+
+        <h2>FreshBasket Account</h2>
+
+        <div class="auth-tabs">
+            <button onclick="setAuthMode('login')">Login</button>
+            <button onclick="setAuthMode('signup')">Sign Up</button>
+        </div>
+
+        <form id="authForm">
+
+            <input
+                type="text"
+                id="customerName"
+                placeholder="Full Name"
+                hidden
+            >
+
+            <input
+                type="email"
+                id="email"
+                placeholder="Email Address"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Password"
+                required
+            >
+
+            <button type="submit" class="main-btn" id="authSubmit">
+                Login
+            </button>
+
+        </form>
+
+        <p id="authMessage"></p>
+        <p id="walletStatus" class="wallet-status"> Wallet &amp; rewards: Sign in to see your points.</p>
+
+    </div>
+
+</div>
+
+<dialog id="checkoutReview" aria-labelledby="reviewTitle" style="width:min(90vw,390px);margin:auto;padding:22px;border:0;border-radius:18px;color:#173753;background:white">
+    <h2 id="reviewTitle"></h2>
+    <p id="reviewTotal" style="margin:12px 0;font-weight:bold"></p>
+    <p id="reviewMessage" role="status"></p>
+    <div id="deliveryDetails">
+        <label>Mobile number<input id="orderPhone" type="tel" autocomplete="tel-national" maxlength="10" pattern="[6-9][0-9]{9}" required style="width:100%;padding:10px;margin:6px 0"></label>
+        <label>Full delivery address<textarea id="orderAddress" autocomplete="street-address" required minlength="5" maxlength="250" style="width:100%;padding:10px;margin:6px 0"></textarea></label>
+    </div>
+    <button type="button" class="main-btn" id="reviewAction"></button>
+    <button type="button" style="width:100%;padding:12px;background:transparent;color:inherit;border:none;cursor:pointer" onclick="this.closest('dialog').close()">Back to cart</button>
+</dialog>
+<script src="script.js?v=checkout-v8"></script>
+<script>
+    window.addEventListener("load", () => {
+        window.setTimeout(() => {
+            const splash = document.getElementById("loadingSplash");
+            if (splash) splash.classList.add("is-leaving");
+            document.body.classList.remove("loading");
+            window.setTimeout(() => splash && splash.remove(), 500);
+        }, 1800);
+    });
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+

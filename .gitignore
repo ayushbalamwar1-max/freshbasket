@@ -1,0 +1,22 @@
+# Python generated files
+__pycache__/
+*.py[cod]
+*.log
+
+# Local database and uploaded user data
+instance/*.db
+instance/*.sqlite*
+*.db
+*.sqlite
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+
+# Local editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
