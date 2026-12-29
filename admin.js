@@ -69,17 +69,18 @@ function renderStats(data) {
     ).join("");
 }
 const packWeights = [[250,"250 g"],[500,"500 g"],[1000,"1 kg"],[2000,"2 kg"]];
-const packPrice = (rate, grams) => Number((Number(rate) * grams / 1000).toFixed(2));
+const packPrice = (rate, grams) => Math.round(Number(rate) * grams / 10 + 1e-7) / 100;
+const addPrice = (product, grams) => product.pack_prices?.[grams] ?? packPrice(product.price, grams);
 
 function priceEditor(product, match) {
-    const grams = match?.[0] || 1000;
+    const grams = match?.[0] || 500;
     const options = packWeights.map(([g,label]) =>
         `<option value="${g}" ${g === grams ? "selected" : ""}>${label}</option>`).join("");
     return `<form class="pack-editor" data-rate-id="${product.id}">
         <select aria-label="Weight for ${esc(product.name)}">${options}</select>
-        <input type="number" aria-label="Pack price for ${esc(product.name)}" required min="0.01" step="0.01" value="${packPrice(product.price,grams)}">
+        <input type="number" aria-label="Add price for ${esc(product.name)}" min="0.01" max="100000" step="0.01" placeholder="${packPrice(product.price,grams)}" value="${product.pack_prices?.[grams] ?? ""}">
         <button class="small-btn" type="submit">Save price</button>
-    </form><small class="pack-note" role="status">${cash(product.price)}/kg - all weights</small>`;
+    </form><small class="pack-note" role="status">Add: ${cash(addPrice(product,grams))} | Market: ${cash(product.price)}/kg</small>`;
 }
 
 function bindPriceEditor(form) {
@@ -88,34 +89,28 @@ function bindPriceEditor(form) {
     const amount = form.querySelector("input");
     const button = form.querySelector("button");
     const note = form.nextElementSibling;
-    const rate = () => Number((amount.valueAsNumber * 1000 / Number(weight.value)).toFixed(2));
     amount.oninput = () => {
-        note.textContent = amount.validity.valid ? cash(rate()) + "/kg - updates all weights" : "Enter a positive price";
+        note.textContent = "Add: " + cash(amount.value || amount.placeholder) + " | Market: " + cash(product.price) + "/kg";
     };
     weight.onchange = () => {
-        amount.value = packPrice(product.price, weight.value);
-        note.textContent = cash(product.price) + "/kg - all weights";
+        amount.placeholder = packPrice(product.price, weight.value);
+        amount.value = product.pack_prices?.[weight.value] ?? "";
+        amount.oninput();
     };
     form.onsubmit = async event => {
         event.preventDefault();
         if (button.disabled || !form.reportValidity()) return;
-        const price = rate();
-        if (price <= 0 || packPrice(price, weight.value) !== amount.valueAsNumber) {
-            note.textContent = "Use a price that converts to whole paise per kg.";
-            return;
-        }
-        if (amount.valueAsNumber === packPrice(product.price, weight.value)) {
-            note.textContent = "No change - " + cash(product.price) + "/kg";
-            return;
-        }
+        const grams = weight.value;
+        const price = amount.value === "" ? null : amount.valueAsNumber;
         button.disabled = weight.disabled = amount.disabled = true;
         try {
-            await api(`/vegetables/${product.id}`,body("PUT",{price}));
-            product.price = price;
-            note.textContent = "Saved " + cash(price) + "/kg";
-            if (Number($("productId").value) === product.id) $("productPrice").value = price;
+            const updated = await saveAndVerify(product.id, {pack_prices:{[grams]:price}});
+            product.pack_prices = updated.pack_prices;
+            product.price = updated.price;
+            note.textContent = "Saved Add: " + cash(addPrice(product, grams)) + " | Market: " + cash(product.price) + "/kg";
+            if (Number($("productId").value) === product.id) $("addPrice"+grams).value = price ?? "";
             try { localStorage.setItem("freshBasketCatalogUpdatedAt", String(Date.now())); } catch {}
-            toast(product.name + " updated to " + cash(price) + "/kg");
+            toast(product.name + " Add price saved");
         } catch (error) {
             note.textContent = error.message;
         } finally {
@@ -128,7 +123,7 @@ function renderProducts() {
     const query = $("productSearchInput").value.trim().toLocaleLowerCase("en-IN");
     const priceQuery = query.replace(/^\u20b9\s*/, "");
     const matchPrice = p => /^\d+(\.\d{1,2})?$/.test(priceQuery) &&
-        packWeights.find(([g]) => packPrice(p.price,g) === Number(priceQuery));
+        packWeights.find(([g]) => addPrice(p,g) === Number(priceQuery));
     const visibleProducts = products.filter(product => matchPrice(product) ||
         `${product.name} ${product.category} ${product.description || ""}`.toLocaleLowerCase("en-IN").includes(query)
     );
@@ -181,11 +176,35 @@ function renderCustomers() { $("customersTable").innerHTML = customers.map(c => 
 function renderDelivery() { const active = orders.filter(o => !["Delivered","Cancelled"].includes(o.status)).slice().reverse(); $("deliveryCards").innerHTML = active.map(o => `<article class="delivery-card"><h3>Order #${o.id} <span class="pill ${o.status === "Out for delivery" ? "delivery" : "pending"}">${esc(o.status)}</span></h3><p>${esc(o.delivery_address)}</p><p>${esc(o.estimated_delivery || "ETA pending")} · Slot: ${esc(o.delivery_slot || "asap")}</p><label>Delivery partner<input data-delivery-partner="${o.id}" value="${esc(o.delivery_partner)}" placeholder="Assign partner name"></label><label>Order status<select data-delivery-status="${o.id}">${statuses.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></label><button class="primary" data-save-delivery="${o.id}">Save assignment</button></article>`).join("") || `<div class="panel empty-state">No orders awaiting delivery.</div>`; document.querySelectorAll("[data-save-delivery]").forEach(b => b.onclick = async () => { const id = Number(b.dataset.saveDelivery); try { await api(`/admin/orders/${id}`, body("PUT", {status:document.querySelector(`[data-delivery-status="${id}"]`).value,delivery_partner:document.querySelector(`[data-delivery-partner="${id}"]`).value.trim()})); toast("Delivery assignment saved"); await loadAll(); } catch(e) { toast(e.message); } }); }
 function renderRecentOrders() { const recent = orders.slice().reverse().slice(0,5); $("recentOrders").innerHTML = recent.map(o => `<div class="recent-row"><div><strong>Order #${o.id}</strong><small>${esc(o.delivery_address)}</small></div><span class="pill ${o.status === "Pending" ? "pending" : ""}">${esc(o.status)}</span><strong>${cash(o.total_amount)}</strong></div>`).join("") || `<div class="empty-state">New orders will show here.</div>`; }
 function renderLowStock() { const low = products.filter(p => Number(p.stock) <= 10).sort((a,b) => a.stock-b.stock).slice(0,5); $("lowStockList").innerHTML = low.map(p => `<div class="stock-row"><div><strong>${esc(p.name)}</strong><small>${esc(p.category)}</small></div><span class="pill pending">${p.stock} left</span></div>`).join("") || `<div class="empty-state">All products have healthy stock.</div>`; }
-function clearProductForm() { $("productForm").reset(); $("productId").value = ""; $("productFormTitle").textContent = "Add vegetable"; $("productMessage").textContent = ""; }
-function editProduct(id) { const p = products.find(item => item.id === id); if (!p) return; $("productId").value = p.id; $("productName").value = p.name; $("productCategory").value = p.category; $("productPrice").value = p.price; $("productStock").value = p.stock; $("productDescription").value = p.description || ""; $("productFormTitle").textContent = `Edit ${p.name}`; $("productForm").scrollIntoView({behavior:"smooth",block:"center"}); }
+const editRate = $("productPrice");
+function refreshPack() {
+    for (const [grams] of packWeights) {
+        $("addPrice"+grams).placeholder = editRate.value === "" ? "Auto" : "Auto: " + cash(packPrice(editRate.value, grams));
+    }
+}
+editRate.oninput = refreshPack;
+function readPackPrices() {
+    return Object.fromEntries(packWeights.map(([grams]) => {
+        const input = $("addPrice"+grams);
+        return [grams, input.value === "" ? null : input.valueAsNumber];
+    }));
+}
+async function saveAndVerify(id, data) {
+    await api(`/vegetables/${id}`, body("PUT", data));
+    const catalog = await api("/vegetables", {cache:"no-store"});
+    const updated = catalog.find(p => p.id === Number(id));
+    if (!updated || !updated.pack_prices || (data.price !== undefined && Number(updated.price) !== data.price) ||
+        Object.entries(data.pack_prices).some(([g,price]) => (updated.pack_prices[g] ?? null) !== price))
+        throw Error("Store price could not be confirmed. Refresh and check before retrying.");
+    return updated;
+}
+function clearProductForm() { $("productForm").reset(); refreshPack(); $("productId").value = ""; $("productFormTitle").textContent = "Add vegetable"; $("productMessage").textContent = ""; }
+function editProduct(id) { const p = products.find(item => item.id === id); if (!p) return; $("productId").value = p.id; $("productName").value = p.name; $("productCategory").value = p.category; $("productPrice").value = p.price; for (const [g] of packWeights) $("addPrice"+g).value = p.pack_prices?.[g] ?? ""; refreshPack(); $("productMessage").textContent = ""; $("productStock").value = p.stock; $("productDescription").value = p.description || ""; $("productFormTitle").textContent = `Edit ${p.name}`; $("productForm").scrollIntoView({behavior:"smooth",block:"center"}); }
 $("newProductButton").onclick = () => { clearProductForm(); $("productForm").scrollIntoView({behavior:"smooth",block:"center"}); $("productName").focus(); };
 $("cancelProductEdit").onclick = clearProductForm;
-$("productForm").addEventListener("submit", async event => { event.preventDefault(); const id = $("productId").value; const data = {name:$("productName").value.trim(),category:$("productCategory").value,price:Number($("productPrice").value),stock:Number($("productStock").value),description:$("productDescription").value.trim()}; try { await api(id ? `/vegetables/${id}` : "/vegetables", body(id ? "PUT" : "POST",data)); try { localStorage.setItem("freshBasketCatalogUpdatedAt", String(Date.now())); } catch {} clearProductForm(); toast(id ? "Product updated on " + location.host : "Product added"); await loadAll(); } catch(e) { $("productMessage").textContent = e.message; } });
+$("productForm").addEventListener("submit", async event => { event.preventDefault(); const id = $("productId").value; const data = {name:$("productName").value.trim(),category:$("productCategory").value,price:Number($("productPrice").value),pack_prices:readPackPrices(),stock:Number($("productStock").value),description:$("productDescription").value.trim()}; try { $("productMessage").textContent = "Saving...";
+if (id) await saveAndVerify(id, data);
+else await api("/vegetables", body("POST",data)); try { localStorage.setItem("freshBasketCatalogUpdatedAt", String(Date.now())); } catch {} clearProductForm(); if (id) $("productMessage").textContent = data.name + " saved: " + cash(data.price) + "/kg, " + cash(addPrice(data,500)) + " for 500 g"; toast(id ? "Product updated on " + location.host : "Product added"); await loadAll(); } catch(e) { $("productMessage").textContent = e.message; } });
 async function deleteProduct(id) { const p = products.find(item => item.id === id); if (!confirm(`Delete ${p.name} from the catalog?`)) return; try { await api(`/vegetables/${id}`, {method:"DELETE"}); toast("Product deleted"); await loadAll(); } catch(e) { toast(e.message); } }
 async function loadCoupons() { const coupons = await api("/admin/coupons"); $("couponsTable").innerHTML = coupons.map(c => `<tr><td><strong>${esc(c.code)}</strong></td><td>${c.discount_type === "percent" ? `${c.discount_value}%` : cash(c.discount_value)}${c.max_discount ? ` (cap ${cash(c.max_discount)})` : ""}</td><td>${cash(c.minimum_order)}</td><td><span class="pill ${c.active ? "" : "inactive"}">${c.active ? "Active" : "Paused"}</span></td><td><div class="row-actions"><button class="small-btn" data-coupon-toggle="${c.id}" data-active="${c.active}">${c.active ? "Pause" : "Activate"}</button><button class="small-btn danger" data-coupon-delete="${c.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No custom coupons yet. Store coupons FRESH10 and GREEN50 are also available.</td></tr>`; document.querySelectorAll("[data-coupon-toggle]").forEach(b => b.onclick = async () => { try { await api(`/admin/coupons/${b.dataset.couponToggle}`, body("PUT", {active:b.dataset.active !== "true"})); await loadCoupons(); toast("Coupon updated"); } catch(e) { toast(e.message); } }); document.querySelectorAll("[data-coupon-delete]").forEach(b => b.onclick = async () => { try { await api(`/admin/coupons/${b.dataset.couponDelete}`, {method:"DELETE"}); await loadCoupons(); toast("Coupon deleted"); } catch(e) { toast(e.message); } }); }
 $("couponForm").addEventListener("submit", async event => { event.preventDefault(); const data = {code:$("couponCodeAdmin").value.trim().toUpperCase(),discount_type:$("couponType").value,discount_value:Number($("couponValue").value),minimum_order:Number($("couponMinimum").value),max_discount:Number($("couponMaximum").value)}; try { await api("/admin/coupons", body("POST",data)); event.currentTarget.reset(); $("couponMinimum").value = "0"; $("couponMaximum").value = "0"; $("couponMessage").textContent = "Coupon created."; await loadCoupons(); } catch(e) { $("couponMessage").textContent = e.message; } });

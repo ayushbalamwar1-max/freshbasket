@@ -212,6 +212,10 @@ function showToast(message) {
 
 // Display Products
 
+function sellingPrice(product, grams) {
+    return product.pack_prices?.[grams] ?? Math.round(Number(product.price) * grams / 10 + 1e-7) / 100;
+}
+
 function getProductWeight(id) {
     return productWeights[id] || 500;
 }
@@ -233,7 +237,7 @@ function setProductWeight(id, grams) {
     if (!product) return;
     document.querySelectorAll(`[data-product-weight="${id}"]`).forEach(select => { select.value = String(weight); });
     document.querySelectorAll(`[data-product-selected-price="${id}"]`).forEach(label => {
-        label.textContent = `\u20b9${formatRupees(Number(product.price) * weight / 1000)}`;
+        label.textContent = `\u20b9${formatRupees(sellingPrice(product, weight))}`;
     });
     const packCount = productQuantities[id] || 1;
     document.querySelectorAll(`[data-product-add="${id}"]`).forEach(button => {
@@ -274,7 +278,7 @@ function displayProducts(data, containerId = "productList") {
                     </div>
                 </div>
                 <div class="product-purchase-row">
-                    <span class="product-price" data-product-selected-price="${product.id}">\u20b9${formatRupees(Number(product.price) * weight / 1000)}</span>
+                    <span class="product-price" data-product-selected-price="${product.id}">\u20b9${formatRupees(sellingPrice(product, weight))}</span>
                     <button class="product-add-btn" data-product-add="${product.id}" type="button" onclick="addToCart(${product.id}, ${productQuantities[product.id] || 1}, ${weight})">Add</button>
                 </div>
             </article>`;
@@ -336,7 +340,7 @@ async function openProductDetails(id) {
                         <button type="button" aria-label="Increase packs" onclick="changeProductQuantity(${product.id}, 1)">+</button>
                     </div>
                 </div>
-                <p class="detail-selected-price">Selected price: <strong data-product-selected-price="${product.id}">\u20b9${formatRupees(Number(product.price) * getProductWeight(product.id) / 1000)}</strong></p>
+                <p class="detail-selected-price">Selected price: <strong data-product-selected-price="${product.id}">\u20b9${formatRupees(sellingPrice(product, getProductWeight(product.id)))}</strong></p>
                 <button class="product-add-btn" data-product-add="${product.id}" type="button" onclick="addToCart(${product.id}, ${productQuantities[product.id] || 1}, ${getProductWeight(product.id)})">Add to cart</button>
             </div>
         </div>`;
@@ -411,7 +415,7 @@ document.getElementById("reviewForm").addEventListener("submit", async event => 
 });
 
 function cartLineTotal(item) {
-    return Number(item.price) * Number(item.weightGrams || 500) / 1000 * Number(item.quantity || 1);
+    return sellingPrice(item, item.weightGrams || 500) * Number(item.quantity || 1);
 }
 
 function addToCart(id, quantity = 1, weightGrams = getProductWeight(id)) {
@@ -995,7 +999,8 @@ async function loadProducts() {
         let changed = false;
         for (const item of cart) {
             const latest = products.find(p => p.id === item.id);
-            if (latest && item.price !== latest.price) {
+            if (latest && (item.price !== latest.price || JSON.stringify(item.pack_prices) !== JSON.stringify(latest.pack_prices))) {
+                item.pack_prices = latest.pack_prices;
                 item.price = latest.price;
                 changed = true;
             }

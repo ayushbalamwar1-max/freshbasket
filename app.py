@@ -61,6 +61,36 @@ else:
     INDIA_PINCODE_DATA = {}
 
 
+class PackPrice(db.Model):
+    vegetable_id = db.Column(db.Integer, db.ForeignKey("vegetable.id"), primary_key=True)
+    grams = db.Column(db.Integer, primary_key=True)
+    paise = db.Column(db.Integer, nullable=False)
+
+
+def apply_pack_prices(product, prices):
+    if not isinstance(prices, dict):
+        return False
+    for weight, amount in prices.items():
+        if weight not in ("250", "500", "1000", "2000"):
+            return False
+        if amount is not None and (type(amount) not in (int, float) or
+                not 0.01 <= amount <= 100000 or round(amount, 2) != amount):
+            return False
+    if prices:
+        db.session.flush()
+    for weight, amount in prices.items():
+        row = db.session.get(PackPrice, (product.id, int(weight)))
+        if amount is None:
+            if row:
+                db.session.delete(row)
+        else:
+            if not row:
+                row = PackPrice(vegetable_id=product.id, grams=int(weight))
+                db.session.add(row)
+            row.paise = round(amount * 100)
+    return True
+
+
 # Create Database Tables
 with app.app_context():
 
@@ -323,6 +353,8 @@ def add_vegetable():
     )
 
     db.session.add(vegetable)
+    if not apply_pack_prices(vegetable, data.get("pack_prices", {})):
+        return jsonify(error="Invalid Add price"), 400
 
     db.session.commit()
 
@@ -337,6 +369,9 @@ def add_vegetable():
 def get_vegetables():
 
     vegetables = Vegetable.query.all()
+    pack_prices = {}
+    for row in PackPrice.query.all():
+        pack_prices.setdefault(row.vegetable_id, {})[str(row.grams)] = row.paise / 100
 
     result = []
 
@@ -365,6 +400,7 @@ def get_vegetables():
             "name": v.name,
             "category": v.category,
             "price": v.price,
+            "pack_prices": pack_prices.get(v.id, {}),
             "stock": v.stock,
             "description": v.description,
             "image_url": image_url
@@ -455,6 +491,8 @@ def edit_vegetable(id):
 
     data = request.json
 
+    if not apply_pack_prices(vegetable, data.get("pack_prices", {})):
+        return jsonify(error="Invalid Add price"), 400
     vegetable.name = data.get("name", vegetable.name)
     vegetable.category = data.get("category", vegetable.category)
     if "price" in data:
@@ -490,6 +528,7 @@ def delete_vegetable(id):
     if not vegetable:
         return jsonify({"error": "Product not found"}), 404
 
+    PackPrice.query.filter_by(vegetable_id=id).delete()
     db.session.delete(vegetable)
 
     db.session.commit()
@@ -875,8 +914,11 @@ def create_order():
         product = db.session.get(Vegetable,line["id"]) if 0 < line["id"] < 2147483648 else None
         if not product or not product.stock or product.stock < 0 or grams not in (250,500,1000,2000) or not 1 <= qty <= 100:
             return jsonify(error="Check product availability and quantities"), 400
-        subtotal += product.price * grams * qty / 1000
+        override = db.session.get(PackPrice, (product.id, grams))
+        unit_paise = override.paise if override else math.floor(round(product.price * grams / 10, 6) + 0.5)
+        subtotal += unit_paise * qty
         details.append(f"{product.name} {grams}g x {qty}")
+    subtotal /= 100
     if subtotal <= 0 or data.get("total_amount") != round(subtotal,2):
         return jsonify(error="Prices changed. Refresh your cart."), 409
     discount_amount, coupon_description = coupon_discount(coupon_code, subtotal) if coupon_code else (0, None)
