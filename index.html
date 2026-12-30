@@ -187,27 +187,27 @@
     <div class="categories">
 
         <div class="category active" data-category="all" onclick="filterCategory('all')">
-            🍅
+            <span class="category-art" aria-hidden="true">🥕</span>
             <h3>All Vegetables</h3>
         </div>
 
         <div class="category" data-category="leafy" onclick="filterCategory('leafy')">
-            🥬
+            <span class="category-art" aria-hidden="true">🥬</span>
             <h3>Leafy Vegetables</h3>
         </div>
 
         <div class="category" data-category="root" onclick="filterCategory('root')">
-            🥔
+            <span class="category-art" aria-hidden="true">🥔</span>
             <h3>Root Vegetables</h3>
         </div>
 
         <div class="category" data-category="fresh" onclick="filterCategory('fresh')">
-            🥦
+            <span class="category-art" aria-hidden="true">🥦</span>
             <h3>Fresh Vegetables</h3>
         </div>
 
         <div class="category" data-category="seasonal" onclick="filterCategory('seasonal')">
-            ❄
+            <span class="category-art" aria-hidden="true">🍅</span>
             <h3>Seasonal Picks</h3>
         </div>
 
@@ -216,7 +216,11 @@
 </section>
 
 <section class="fresh-extras section" aria-label="FreshBasket extras">
-    <div class="offer-banner"><div><p class="section-kicker">❄ Winter market specials</p><h2>Warm meals start fresh</h2><p>Save with <strong>FRESH10</strong> or get ₹50 off orders over ₹500 with <strong>GREEN50</strong>.</p></div><span class="offer-badge">Up to 10% off</span></div>
+    <div class="offer-rotator" aria-label="Current offers">
+        <div class="offer-banner is-active" data-offer-slide aria-hidden="false"><div><p class="section-kicker">FreshBasket special</p><h2>Save 10% on your basket</h2><p>Use <strong>FRESH10</strong> at checkout. Discount up to ₹100.</p></div><span class="offer-badge">10% OFF</span></div>
+        <div class="offer-banner" data-offer-slide aria-hidden="true"><div><p class="section-kicker">Extra savings</p><h2>Take ₹50 off bigger orders</h2><p>Use <strong>GREEN50</strong> on orders of ₹500 or more.</p></div><span class="offer-badge">₹50 OFF</span></div>
+        <div class="offer-controls" aria-label="Offer slides"><button type="button" class="offer-dot is-active" aria-label="Show offer 1" aria-current="true"></button><button type="button" class="offer-dot" aria-label="Show offer 2" aria-current="false"></button></div>
+    </div>
 </section>
 
 <!-- Products -->
@@ -282,14 +286,13 @@
 </div>
 <!-- Footer -->
 <footer>
-
-    <h2>🌿 FreshBasket</h2>
-
-    <p>Eat Fresh. Live Healthy.</p>
-
-    <p>FreshBasket by Ayush Balamwar</p>
-    <p>© 2026 FreshBasket. All Rights Reserved.</p>
-
+    <div class="footer-grid">
+        <div class="footer-brand"><h2>🌿 FreshBasket</h2><p>Eat fresh. Live healthy.</p></div>
+        <div><h3>Explore</h3><a href="#shop">Shop vegetables</a><a href="#categories">Categories</a><a href="#about">Why FreshBasket</a></div>
+        <div><h3>Your order</h3><a href="#orderTracking">Track delivery</a><a href="#shop">Browse fresh picks</a><button type="button" onclick="showCart()">Open cart</button></div>
+        <div><h3>FreshBasket</h3><p>Fresh produce, picked for your home.</p><p>FreshBasket by Ayush Balamwar</p></div>
+    </div>
+    <div class="footer-bottom">© 2026 FreshBasket. All rights reserved.</div>
 </footer>
 
 <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
