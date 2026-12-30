@@ -515,6 +515,10 @@ document.getElementById("cartModal").addEventListener("click", event => {
     if (event.target === event.currentTarget) closeCart();
 });
 
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && document.body.classList.contains("cart-open")) closeCart();
+});
+
 function getDeliveryFee() {
     const selected = document.querySelector('input[name="deliveryType"]:checked');
     return selected && selected.value === "fast" ? 50 : 0;
