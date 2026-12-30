@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /manage-prices
+
+Sitemap: https://freshbasket-1pz0.onrender.com/sitemap.xml
