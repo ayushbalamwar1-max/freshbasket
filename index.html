@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173d5c">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/app-icon-192.png">
 
     <title>FreshBasket by Ayush Balamwar | Online Vegetable Store</title>
     <meta name="description" content="FreshBasket by Ayush Balamwar — shop fresh vegetables and get them delivered to your door.">
@@ -75,6 +80,7 @@
 
         <button class="theme-toggle" type="button" aria-expanded="false" aria-controls="themePanel" title="Change theme"><svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.55-4 1.2 1.2 0 0 1 .8-2.1H18a3 3 0 0 0 3-3c0-4.95-4.03-8.9-9-8.9ZM7.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg> Theme</button>
 
+        <button id="installAppButton" class="theme-toggle" type="button" hidden>Install app</button>
         <button class="login-button" onclick="openLogin()">Login</button>
 
         <button class="track-order-button" type="button" onclick="openOrderTracking()">Track order</button>

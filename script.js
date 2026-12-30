@@ -1453,3 +1453,27 @@ document.querySelectorAll('input[name="deliveryType"]').forEach(option => {
 
 
 
+
+    
+// PWA install support for Android Chrome and other supporting browsers.
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(error => console.warn("FreshBasket offline support unavailable:", error)));
+}
+const installAppButton = document.getElementById("installAppButton");
+let pendingInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    pendingInstallPrompt = event;
+    if (installAppButton) installAppButton.hidden = false;
+});
+installAppButton?.addEventListener("click", async () => {
+    if (!pendingInstallPrompt) return;
+    pendingInstallPrompt.prompt();
+    const choice = await pendingInstallPrompt.userChoice;
+    pendingInstallPrompt = null;
+    if (choice.outcome === "accepted" && installAppButton) installAppButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+    pendingInstallPrompt = null;
+    if (installAppButton) installAppButton.hidden = true;
+});
