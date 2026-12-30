@@ -507,9 +507,17 @@ function showCart() {
     renderFrequentlyBought();
 
     modal.style.display = "flex";
+    document.body.classList.add("cart-open");
 
 }
 
+document.getElementById("cartModal").addEventListener("click", event => {
+    if (event.target === event.currentTarget) closeCart();
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && document.body.classList.contains("cart-open")) closeCart();
+});
 
 function getDeliveryFee() {
     const selected = document.querySelector('input[name="deliveryType"]:checked');
@@ -582,9 +590,8 @@ function removeItem(id, weightGrams) {
 // Close Cart
 
 function closeCart() {
-
     document.getElementById("cartModal").style.display = "none";
-
+    document.body.classList.remove("cart-open");
 }
 
 
@@ -635,6 +642,38 @@ searchInput.addEventListener("keydown", event => {
 });
 document.getElementById("searchButton").addEventListener("click", submitVegetableSearch);
 bindVegetableVoice(document.getElementById("voiceSearchButton"), searchInput, submitVegetableSearch, showToast);
+
+const searchPrompts = ["Search vegetables", "Try tomato or spinach", "Find fresh vegetables"];
+let searchPromptIndex = 0;
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.setInterval(() => {
+        if (document.activeElement === searchInput || searchInput.value) return;
+        searchPromptIndex = (searchPromptIndex + 1) % searchPrompts.length;
+        searchInput.placeholder = searchPrompts[searchPromptIndex];
+    }, 2600);
+}
+
+const offerSlides = [...document.querySelectorAll("[data-offer-slide]")];
+const offerDots = [...document.querySelectorAll(".offer-dot")];
+let activeOfferIndex = 0;
+function showOffer(index) {
+    if (!offerSlides.length) return;
+    activeOfferIndex = (index + offerSlides.length) % offerSlides.length;
+    offerSlides.forEach((slide, slideIndex) => {
+        const active = slideIndex === activeOfferIndex;
+        slide.classList.toggle("is-active", active);
+        slide.setAttribute("aria-hidden", String(!active));
+    });
+    offerDots.forEach((dot, dotIndex) => {
+        const active = dotIndex === activeOfferIndex;
+        dot.classList.toggle("is-active", active);
+        dot.setAttribute("aria-current", String(active));
+    });
+}
+offerDots.forEach((dot, index) => dot.addEventListener("click", () => showOffer(index)));
+if (offerSlides.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.setInterval(() => showOffer(activeOfferIndex + 1), 5000);
+}
 
 document.getElementById("priceFilter").addEventListener("change", renderFilteredProducts);
 document.getElementById("sort").addEventListener("change", renderFilteredProducts);
