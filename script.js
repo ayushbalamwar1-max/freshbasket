@@ -251,6 +251,10 @@ function displayProducts(data, containerId = "productList") {
     container.innerHTML = "";
     data.forEach((product, index) => {
         const weight = getProductWeight(product.id);
+        const stock = Number(product.stock ?? 1);
+        const stockMarkup = stock <= 0
+            ? '<span class="stock-badge unavailable">Out of stock</span>'
+            : stock <= 10 ? '<span class="stock-badge">Limited stock</span>' : "";
         const imageMarkup = product.sprite
             ? `<div class="catalog-sprite vegetable-motion" style="background-position:${product.sprite};--motion-delay:${(index % 8) * -0.18}s" role="img" aria-label="${product.name}"></div>`
             : product.image_url
@@ -263,6 +267,7 @@ function displayProducts(data, containerId = "productList") {
                     <button class="wishlist-toggle ${wishlist.includes(product.id) ? "saved" : ""}" type="button" aria-label="${wishlist.includes(product.id) ? "Remove from" : "Add to"} wishlist: ${product.name}" aria-pressed="${wishlist.includes(product.id)}" onclick="toggleWishlist(${product.id})">${wishlist.includes(product.id) ? "\u2665" : "\u2661"}</button>
                 </div>
                 <h3 class="vegetable-name">${product.name}</h3>
+                ${stockMarkup}
                 <button class="product-details-button" type="button" onclick="openProductDetails(${product.id})">Product details</button>
                 <p class="product-market-rate">Market rate <strong>\u20b9${formatRupees(product.price)} / kg</strong></p>
                 <div class="product-weight-row">
@@ -279,7 +284,7 @@ function displayProducts(data, containerId = "productList") {
                 </div>
                 <div class="product-purchase-row">
                     <span class="product-price" data-product-selected-price="${product.id}">\u20b9${formatRupees(sellingPrice(product, weight))}</span>
-                    <button class="product-add-btn" data-product-add="${product.id}" type="button" onclick="addToCart(${product.id}, ${productQuantities[product.id] || 1}, ${weight})">Add</button>
+                    <button class="product-add-btn" data-product-add="${product.id}" type="button" onclick="addToCart(${product.id}, ${productQuantities[product.id] || 1}, ${weight})" ${stock <= 0 ? "disabled" : ""}>${stock <= 0 ? "Out of stock" : "Add"}</button>
                 </div>
             </article>`;
     });
@@ -309,6 +314,7 @@ function toggleWishlist(id) {
     showToast(wishlist.includes(id) ? `${product.name} saved to wishlist` : `${product.name} removed from wishlist`);
     renderFilteredProducts();
     renderRecentlyViewed();
+    renderWishlistShortcut();
 }
 
 async function openProductDetails(id) {
@@ -633,11 +639,75 @@ function submitVegetableSearch() {
     filterCategory("all", false);
     document.getElementById("shop").scrollIntoView({behavior:"smooth",block:"start"});
 }
-searchInput.addEventListener("input", renderFilteredProducts);
+const searchSuggestions = document.getElementById("searchSuggestions");
+
+function hideSearchSuggestions() {
+    searchSuggestions.hidden = true;
+    searchInput.setAttribute("aria-expanded", "false");
+}
+
+function renderSearchSuggestions() {
+    const query = searchInput.value.trim().toLowerCase();
+    if (!query) { hideSearchSuggestions(); return; }
+    const matches = products.filter(product => product.name.toLowerCase().includes(query)).slice(0, 6);
+    searchSuggestions.innerHTML = matches.length ? matches.map(product => {
+        const thumb = product.image_url
+            ? `<img src="${escapeHtml(product.image_url)}" alt="" loading="lazy">`
+            : `<span aria-hidden="true">${product.image || "🥬"}</span>`;
+        return `<button type="button" role="option" aria-selected="false" data-suggestion-id="${product.id}">${thumb}<span>${escapeHtml(product.name)}</span><strong>₹${formatRupees(product.price)}/kg</strong></button>`;
+    }).join("") : '<p class="search-no-results">No matching vegetables</p>';
+    searchSuggestions.hidden = false;
+    searchInput.setAttribute("aria-expanded", "true");
+}
+
+function chooseSearchSuggestion(id) {
+    const product = products.find(item => item.id === Number(id));
+    if (!product) return;
+    searchInput.value = product.name;
+    hideSearchSuggestions();
+    document.getElementById("priceFilter").value = "all";
+    filterCategory("all", false);
+    document.getElementById("shop").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+searchInput.addEventListener("input", () => {
+    renderFilteredProducts();
+    renderSearchSuggestions();
+});
 searchInput.addEventListener("keydown", event => {
+    if (event.key === "Escape") { hideSearchSuggestions(); return; }
+    if (event.key === "ArrowDown" && !searchSuggestions.hidden) {
+        event.preventDefault();
+        searchSuggestions.querySelector("button")?.focus();
+        return;
+    }
     if (event.key === "Enter" && !event.isComposing) {
         event.preventDefault();
-        submitVegetableSearch();
+        const first = searchSuggestions.querySelector("button");
+        if (!searchSuggestions.hidden && first) chooseSearchSuggestion(first.dataset.suggestionId);
+        else submitVegetableSearch();
+    }
+});
+searchSuggestions.addEventListener("click", event => {
+    const option = event.target.closest("[data-suggestion-id]");
+    if (option) chooseSearchSuggestion(option.dataset.suggestionId);
+});
+document.addEventListener("pointerdown", event => {
+    if (!event.target.closest(".header-search")) hideSearchSuggestions();
+});
+searchSuggestions.addEventListener("keydown", event => {
+    const options = [...searchSuggestions.querySelectorAll("button[data-suggestion-id]")];
+    const current = options.indexOf(document.activeElement);
+    if (event.key === "Escape") {
+        event.preventDefault();
+        hideSearchSuggestions();
+        searchInput.focus();
+    } else if (event.key === "ArrowDown" && current < options.length - 1) {
+        event.preventDefault();
+        options[current + 1]?.focus();
+    } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (current > 0) options[current - 1].focus();
+        else searchInput.focus();
     }
 });
 document.getElementById("searchButton").addEventListener("click", submitVegetableSearch);
@@ -681,10 +751,37 @@ document.getElementById("sort").addEventListener("change", renderFilteredProduct
 
 // Category Filter
 
+function renderWishlistShortcut() {
+    const button = document.getElementById("addWishlistItems");
+    if (!button) return;
+    const saved = wishlist.map(id => products.find(product => product.id === id)).filter(Boolean);
+    const available = saved.filter(product => Number(product.stock ?? 1) > 0).length;
+    button.hidden = selectedCategory !== "wishlist";
+    button.disabled = available === 0;
+    button.textContent = `Add saved to cart (${saved.length})`;
+    button.title = available ? `${available} saved item(s) are in stock` : "No saved items are currently in stock";
+}
+
+function addWishlistToCart() {
+    const saved = wishlist.map(id => products.find(product => product.id === id)).filter(product => product && Number(product.stock ?? 1) > 0);
+    if (!saved.length) { showToast("No saved vegetables are in stock right now."); return; }
+    for (const product of saved) {
+        const weight = getProductWeight(product.id);
+        const existing = cart.find(item => item.id === product.id && Number(item.weightGrams || 500) === weight);
+        if (existing) existing.quantity += 1;
+        else cart.push({ ...product, quantity: 1, weightGrams: weight });
+    }
+    if (appliedCoupon) {
+        appliedCoupon = null;
+        const message = document.getElementById("couponMessage");
+        if (message) message.textContent = "Reapply your coupon after changing the cart.";
+    }
+    updateCart();
+    showToast(`${saved.length} saved vegetable(s) added to your cart`);
+}
+
 function filterCategory(category, scroll = true) {
-
     selectedCategory = category;
-
     const categoryNames = ["all", "leafy", "root", "fresh", "seasonal"];
     document.querySelectorAll(".category").forEach((item, index) => {
         item.classList.toggle("active", (item.dataset.category || categoryNames[index]) === category);
@@ -693,13 +790,10 @@ function filterCategory(category, scroll = true) {
         item.classList.toggle("active", item.dataset.category === category);
     });
     renderFilteredProducts();
-
+    renderWishlistShortcut();
     if (scroll && window.innerWidth > 560) document.getElementById("shop").scrollIntoView({ behavior: "smooth" });
-
 }
 
-
-// Login / Signup
 
 let authMode = "login";
 let currentCustomer = null;
@@ -709,6 +803,8 @@ function updateCustomerButton() {
     if (button) button.textContent = currentCustomer ? `Hi, ${currentCustomer.name.split(" ")[0]}` : "Login";
     const wallet = document.getElementById("walletStatus");
     if (wallet) wallet.textContent = currentCustomer ? ` Wallet & rewards: ${currentCustomer.wallet_points || 0} points` : " Wallet & rewards: Sign in to see your points.";
+    orderHistoryButton.hidden = !currentCustomer;
+    if (!currentCustomer) orderHistoryPanel.hidden = true;
 }
 
 async function refreshCustomer() {
@@ -719,6 +815,69 @@ async function refreshCustomer() {
         updateCustomerButton();
     } catch {}
 }
+
+const orderHistoryButton = document.getElementById("viewOrderHistoryButton");
+const orderHistoryPanel = document.getElementById("orderHistoryPanel");
+const orderHistoryList = document.getElementById("orderHistoryList");
+let customerOrders = [];
+
+function renderCustomerOrders(orders) {
+    customerOrders = orders;
+    if (!orders.length) {
+        orderHistoryList.innerHTML = '<p class="order-history-empty">No orders yet. Your placed orders will appear here.</p>';
+        return;
+    }
+    orderHistoryList.innerHTML = orders.map(order => {
+        const date = order.created_at ? new Date(order.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+        const summary = order.items.map(item => `${escapeHtml(item.name)} · ${getWeightLabel(Number(item.weight_grams))} × ${Number(item.quantity)}`).join(", ");
+        return `<article class="order-history-card"><div class="order-history-heading"><strong>Order #${Number(order.id)}</strong><span>${escapeHtml(order.status)}</span></div><small>${escapeHtml(date)} · ${escapeHtml(order.estimated_delivery || "Delivery estimate pending")}</small><p>${summary || "Order details unavailable"}</p><div class="order-history-actions"><strong>₹${formatRupees(order.total_amount)}</strong><button type="button" onclick="reorderCustomerOrder(${Number(order.id)})">Reorder</button></div></article>`;
+    }).join("");
+}
+
+async function openCustomerOrderHistory() {
+    if (!currentCustomer) { openLogin(); return; }
+    orderHistoryPanel.hidden = false;
+    orderHistoryList.textContent = "Loading your orders…";
+    orderHistoryButton.disabled = true;
+    try {
+        const response = await fetch("/orders/mine", { credentials: "same-origin", cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load order history");
+        renderCustomerOrders(Array.isArray(data.orders) ? data.orders : []);
+    } catch (error) {
+        orderHistoryList.textContent = error.message;
+    } finally {
+        orderHistoryButton.disabled = false;
+    }
+}
+
+function reorderCustomerOrder(orderId) {
+    const order = customerOrders.find(item => Number(item.id) === Number(orderId));
+    if (!order) return;
+    let added = 0;
+    let unavailable = 0;
+    for (const line of order.items) {
+        const product = products.find(item => item.name.toLowerCase() === line.name.toLowerCase());
+        if (!product || Number(product.stock ?? 1) <= 0) { unavailable += 1; continue; }
+        const weight = Number(line.weight_grams);
+        if (![250, 500, 1000, 2000].includes(weight)) { unavailable += 1; continue; }
+        const quantity = Math.max(1, Math.min(99, Number(line.quantity) || 1));
+        const existing = cart.find(item => item.id === product.id && Number(item.weightGrams || 500) === weight);
+        if (existing) existing.quantity += quantity;
+        else cart.push({ ...product, quantity, weightGrams: weight });
+        added += 1;
+    }
+    if (!added) { showToast("These items are currently unavailable."); return; }
+    if (appliedCoupon) {
+        appliedCoupon = null;
+        const message = document.getElementById("couponMessage");
+        if (message) message.textContent = "Reapply your coupon after changing the cart.";
+    }
+    updateCart();
+    showToast(unavailable ? `Reorder added · ${unavailable} item(s) unavailable` : "Previous order added to your cart");
+}
+
+orderHistoryButton.addEventListener("click", openCustomerOrderHistory);
 
 function openLogin() {
 
@@ -1327,24 +1486,34 @@ document.getElementById("locationForm").addEventListener("submit", event => {
 });
 
 
+let pincodeLookupRequest = 0;
 document.getElementById("locationPincode").addEventListener("input", async event => {
     const pincode = event.target.value.trim();
     const match = document.getElementById("locationMatch");
+    const requestId = ++pincodeLookupRequest;
     if (!/^\d{6}$/.test(pincode)) {
         match.textContent = "";
+        match.classList.remove("delivery-available");
         return;
     }
-
+    match.textContent = "Checking delivery for this pincode…";
+    match.classList.remove("delivery-available");
     try {
         const response = await fetch("/locations/pincode/" + pincode);
         const data = await response.json();
+        if (requestId !== pincodeLookupRequest || event.target.value.trim() !== pincode) return;
         if (!response.ok) throw new Error(data.error || "Pincode not found");
         const areas = [...(data.districts || []), ...(data.blocks || [])]
             .filter((value, index, values) => value && values.indexOf(value) === index)
-            .slice(0, 8);
-        match.textContent = [data.state, ...areas].filter(Boolean).join(", ");
+            .slice(0, 5);
+        match.textContent = `✓ Delivery available · ${[...areas, data.state].filter(Boolean).join(", ")} · Standard delivery: 1–2 days`;
+        match.classList.add("delivery-available");
     } catch (error) {
-        match.textContent = error.message;
+        if (requestId !== pincodeLookupRequest) return;
+        match.textContent = error.message === "Pincode not found"
+            ? "We couldn't verify this pincode. Try searching for your area above."
+            : error.message;
+        match.classList.remove("delivery-available");
     }
 });
 
