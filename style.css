@@ -1734,5 +1734,5 @@ body.cart-open { overflow: hidden; }
 [data-theme="winter"] #searchButton svg { fill: none; stroke: #000; }
 [data-theme="winter"] #voiceSearchButton:not(.listening) svg { fill: #000; }
 
-@media(max-width: 900px) { .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } footer { display: block; padding: 28px 20px 90px; } }
+@media(max-width: 1010px) { .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } footer { display: block; padding: 28px 20px 90px; } }
 @media(max-width: 560px) { #cartModal { padding: 0; } #cartModal .modal-content { width: 100%; border-radius: 0; padding: 28px 18px 22px; } .footer-grid { grid-template-columns: 1fr 1fr; } }
