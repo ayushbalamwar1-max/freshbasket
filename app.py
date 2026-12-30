@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from flask import Flask, request, jsonify, session, send_from_directory
 
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import text
+from sqlalchemy import text, func
 
 from database import db, Admin, Vegetable, Customer, Order, Review, Coupon
 from config import Config
@@ -369,6 +369,15 @@ def add_vegetable():
 def get_vegetables():
 
     vegetables = Vegetable.query.all()
+    rating_rows = db.session.query(
+        Review.vegetable_id,
+        func.avg(Review.rating),
+        func.count(Review.id),
+    ).group_by(Review.vegetable_id).all()
+    ratings = {
+        vegetable_id: {"rating": round(float(average or 0), 1), "review_count": int(count)}
+        for vegetable_id, average, count in rating_rows
+    }
     pack_prices = {}
     for row in PackPrice.query.all():
         pack_prices.setdefault(row.vegetable_id, {})[str(row.grams)] = row.paise / 100
@@ -403,12 +412,56 @@ def get_vegetables():
             "pack_prices": pack_prices.get(v.id, {}),
             "stock": v.stock,
             "description": v.description,
-            "image_url": image_url
+            "image_url": image_url,
+            "rating": ratings.get(v.id, {}).get("rating", 0),
+            "review_count": ratings.get(v.id, {}).get("review_count", 0),
         })
 
     response = jsonify(result)
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
+
+
+@app.route("/storefront/highlights", methods=["GET"])
+def storefront_highlights():
+    """Return non-sensitive product popularity and recent public reviews."""
+    product_by_name = {
+        product.name.lower(): product
+        for product in Vegetable.query.all()
+        if product.name
+    }
+    sales = {}
+    recent_orders = (Order.query
+                     .filter(Order.status != "Cancelled")
+                     .order_by(Order.created_at.desc())
+                     .limit(500)
+                     .all())
+    for order in recent_orders:
+        for line in (order.items or "").split(" | "):
+            match = re.fullmatch(r"(.+?)\s+\d+g x (\d+)", line.strip())
+            if not match:
+                continue
+            product = product_by_name.get(match.group(1).lower())
+            if product:
+                sales[product.id] = sales.get(product.id, 0) + int(match.group(2))
+
+    trending_ids = [product_id for product_id, _ in sorted(
+        sales.items(), key=lambda item: (-item[1], item[0])
+    )[:8]]
+    review_rows = (db.session.query(Review, Customer.name, Vegetable.name)
+                   .join(Customer, Customer.id == Review.customer_id)
+                   .join(Vegetable, Vegetable.id == Review.vegetable_id)
+                   .filter(Review.comment.isnot(None), Review.comment != "")
+                   .order_by(Review.created_at.desc())
+                   .limit(4)
+                   .all())
+    reviews = [{
+        "customer_name": customer_name or "FreshBasket customer",
+        "product_name": product_name,
+        "rating": review.rating,
+        "comment": review.comment,
+    } for review, customer_name, product_name in review_rows]
+    return jsonify({"trending_ids": trending_ids, "reviews": reviews})
 
 
 # VEGETABLE REVIEWS
