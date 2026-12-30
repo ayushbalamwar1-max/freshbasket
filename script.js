@@ -96,8 +96,6 @@ try {
     wishlist = [];
 }
 let activeReviewProductId = null;
-let storefrontHighlights = { trending_ids: [], reviews: [] };
-let comboBundles = [];
 const formatRupees = value => Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const seasonalVegetables = new Set([
     "Amla", "Cauliflower", "Corn", "Green Papaya", "Jackfruit", "Mustard Greens",
@@ -251,17 +249,13 @@ function displayProducts(data, containerId = "productList") {
     const container = document.getElementById(containerId);
     if (!container) return;
     container.innerHTML = "";
-    if (containerId === "productList") container.setAttribute("aria-busy", "false");
     data.forEach((product, index) => {
         const weight = getProductWeight(product.id);
-        const imageMarkup = product.image_url
-            ? `<img class="vegetable-image vegetable-motion" src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.name)}" loading="lazy" style="--motion-delay:${(index % 8) * -0.18}s">`
-            : product.sprite
-                ? `<div class="catalog-sprite vegetable-motion" style="background-position:${product.sprite};--motion-delay:${(index % 8) * -0.18}s" role="img" aria-label="${escapeHtml(product.name)}"></div>`
+        const imageMarkup = product.sprite
+            ? `<div class="catalog-sprite vegetable-motion" style="background-position:${product.sprite};--motion-delay:${(index % 8) * -0.18}s" role="img" aria-label="${product.name}"></div>`
+            : product.image_url
+                ? `<img class="vegetable-image vegetable-motion" src="${product.image_url}" alt="${product.name}" loading="lazy" onerror="this.closest('.product').remove()" style="--motion-delay:${(index % 8) * -0.18}s">`
                 : product.image;
-        const ratingMarkup = Number(product.review_count) > 0
-            ? `<p class="product-rating" aria-label="Rated ${Number(product.rating).toFixed(1)} out of 5 from ${Number(product.review_count)} reviews"><span aria-hidden="true">★</span> ${Number(product.rating).toFixed(1)} <small>(${Number(product.review_count)})</small></p>`
-            : "";
         container.innerHTML += `
             <article class="product" aria-label="${product.name}">
                 <div class="product-image">
@@ -269,7 +263,6 @@ function displayProducts(data, containerId = "productList") {
                     <button class="wishlist-toggle ${wishlist.includes(product.id) ? "saved" : ""}" type="button" aria-label="${wishlist.includes(product.id) ? "Remove from" : "Add to"} wishlist: ${product.name}" aria-pressed="${wishlist.includes(product.id)}" onclick="toggleWishlist(${product.id})">${wishlist.includes(product.id) ? "\u2665" : "\u2661"}</button>
                 </div>
                 <h3 class="vegetable-name">${product.name}</h3>
-                ${ratingMarkup}
                 <button class="product-details-button" type="button" onclick="openProductDetails(${product.id})">Product details</button>
                 <p class="product-market-rate">Market rate <strong>\u20b9${formatRupees(product.price)} / kg</strong></p>
                 <div class="product-weight-row">
@@ -368,94 +361,10 @@ function renderFrequentlyBought() {
     const list = document.getElementById("frequentlyBoughtList");
     if (!section || !list) return;
     const picked = new Set(cart.map(item => item.id));
-    const interests = [...cart, ...recentlyViewed.map(id => products.find(product => product.id === id)).filter(Boolean)];
-    const categoryCounts = interests.reduce((counts, product) => {
-        counts[product.category] = (counts[product.category] || 0) + 1;
-        return counts;
-    }, {});
-    const recommendations = products.filter(product => !picked.has(product.id)).sort((a, b) =>
-        (categoryCounts[b.category] || 0) - (categoryCounts[a.category] || 0)
-    ).slice(0, 4);
-    section.hidden = recommendations.length === 0;
+    const all = products.filter(product => !picked.has(product.id));
+    const recommendations = all.slice(0, 4);
+    section.hidden = cart.length === 0 || recommendations.length === 0;
     if (recommendations.length) displayProducts(recommendations, "frequentlyBoughtList");
-}
-
-function renderTrendingProducts() {
-    const section = document.getElementById("trendingSection");
-    if (!section) return;
-    const ids = new Set(storefrontHighlights.trending_ids.map(Number));
-    const trending = products.filter(product => ids.has(Number(product.id))).slice(0, 8);
-    section.hidden = trending.length === 0;
-    if (trending.length) displayProducts(trending, "trendingProductList");
-}
-
-function renderCustomerReviews() {
-    const section = document.getElementById("customerReviewSection");
-    const container = document.getElementById("customerReviewHighlights");
-    if (!section || !container) return;
-    const reviews = storefrontHighlights.reviews.filter(review => review.comment && Number(review.rating) > 0);
-    section.hidden = reviews.length === 0;
-    container.innerHTML = reviews.map(review => `<article class="customer-review-card"><div class="review-stars" aria-label="${Number(review.rating)} out of 5 stars">${"★".repeat(Number(review.rating))}${"☆".repeat(5 - Number(review.rating))}</div><p>“${escapeHtml(review.comment)}”</p><strong>${escapeHtml(review.customer_name)}</strong><small>on ${escapeHtml(review.product_name)}</small></article>`).join("");
-}
-
-function renderComboPacks() {
-    const section = document.getElementById("comboPacksSection");
-    const container = document.getElementById("comboPackList");
-    if (!section || !container || products.length < 3) return;
-    const stocked = products.filter(product => Number(product.stock ?? 1) > 0);
-    const namedBundle = names => names.map(name => stocked.find(product => product.name.toLowerCase() === name.toLowerCase())).filter(Boolean);
-    const weekly = namedBundle(["Tomatoes", "Potatoes", "Onions", "Carrots", "Spinach", "Cabbage", "Green Chilli"]);
-    const monthly = namedBundle(["Tomatoes", "Potatoes", "Onions", "Carrots", "Cabbage", "Spinach", "Beans", "Cauliflower", "Capsicum", "Coriander"]);
-    const fallback = stocked.slice(0, 6);
-    comboBundles = [
-        { title: "Weekly kitchen staples", note: "A handy 500 g selection for everyday meals", items: (weekly.length >= 3 ? weekly : fallback).slice(0, 7), grams: 500 },
-        { title: "Monthly fresh favourites", note: "A generous 1 kg selection for meal planning", items: (monthly.length >= 3 ? monthly : fallback).slice(0, 8), grams: 1000 }
-    ].filter(bundle => bundle.items.length >= 3);
-    section.hidden = comboBundles.length === 0;
-    container.innerHTML = comboBundles.map((bundle, index) => {
-        const total = bundle.items.reduce((sum, product) => sum + sellingPrice(product, bundle.grams), 0);
-        return `<article class="combo-pack-card"><span class="combo-pack-label">${index === 0 ? "7-day pick" : "Monthly pick"}</span><h3>${bundle.title}</h3><p>${bundle.note}</p><ul>${bundle.items.map(product => `<li>${escapeHtml(product.name)}</li>`).join("")}</ul><div class="combo-pack-footer"><strong>Est. ₹${formatRupees(total)}</strong><button type="button" class="product-add-btn" onclick="addComboToCart(${index})">Add combo</button></div></article>`;
-    }).join("");
-}
-
-function addComboToCart(index) {
-    const bundle = comboBundles[index];
-    if (!bundle) return;
-    bundle.items.forEach(product => {
-        const existing = cart.find(item => item.id === product.id && Number(item.weightGrams || 500) === bundle.grams);
-        if (existing) existing.quantity += 1;
-        else cart.push({ ...product, quantity: 1, weightGrams: bundle.grams });
-    });
-    if (appliedCoupon) {
-        appliedCoupon = null;
-        const message = document.getElementById("couponMessage");
-        if (message) message.textContent = "Reapply your coupon after changing the cart.";
-    }
-    updateCart();
-    showToast(`${bundle.title} added to your cart`);
-}
-
-async function loadStorefrontHighlights() {
-    try {
-        const response = await fetch("/storefront/highlights", { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json();
-        storefrontHighlights = {
-            trending_ids: Array.isArray(data.trending_ids) ? data.trending_ids : [],
-            reviews: Array.isArray(data.reviews) ? data.reviews : []
-        };
-        renderTrendingProducts();
-        renderCustomerReviews();
-    } catch (error) {
-        console.warn("FreshBasket highlights are unavailable:", error.message);
-    }
-}
-
-function renderCatalogSkeletons() {
-    const container = document.getElementById("productList");
-    if (!container) return;
-    container.setAttribute("aria-busy", "true");
-    container.innerHTML = Array.from({ length: 8 }, () => `<article class="product skeleton-card" aria-hidden="true"><div class="skeleton-block skeleton-image"></div><div class="skeleton-block skeleton-title"></div><div class="skeleton-block skeleton-copy"></div><div class="skeleton-block skeleton-copy short"></div><div class="skeleton-block skeleton-button"></div></article>`).join("");
 }
 
 function closeProductDetails() {
@@ -544,7 +453,6 @@ function updateCart() {
     document.getElementById("cartCount").innerText = count;
     const mobileCartCount = document.getElementById("mobileCartCount");
     if (mobileCartCount) mobileCartCount.innerText = count;
-    renderFrequentlyBought();
 
 }
 
@@ -1159,9 +1067,6 @@ async function loadProducts() {
         }
         renderFilteredProducts();
         renderRecentlyViewed();
-        renderFrequentlyBought();
-        renderTrendingProducts();
-        renderComboPacks();
         const detail = products.find(p => p.id === activeReviewProductId);
         const rate = document.querySelector("#productDetailsContent .detail-price");
         if (detail && rate) {
@@ -1197,9 +1102,7 @@ heroVegetables.forEach((vegetable, index) => {
     vegetable.style.setProperty("--hero-delay", `${index * -0.35}s`);
 });
 
-renderCatalogSkeletons();
 loadProducts();
-loadStorefrontHighlights();
 
 
 function openLocationPicker() {
