@@ -723,6 +723,39 @@ def manage_coupon(coupon_id):
 
 
 # -------------------------------
+@app.route("/orders/mine", methods=["GET"])
+def customer_order_history():
+    customer_id = session.get("customer_id")
+    if not customer_id:
+        return jsonify({"error": "Please log in to view your orders"}), 401
+
+    orders = (Order.query
+              .filter_by(customer_id=customer_id)
+              .order_by(Order.created_at.desc())
+              .limit(30)
+              .all())
+    order_history = []
+    for order in orders:
+        items = []
+        for line in (order.items or "").split(" | "):
+            match = re.fullmatch(r"(.+?)\s+(\d+)g x (\d+)", line.strip())
+            if match:
+                items.append({
+                    "name": match.group(1),
+                    "weight_grams": int(match.group(2)),
+                    "quantity": int(match.group(3)),
+                })
+        order_history.append({
+            "id": order.id,
+            "status": order.status or "Pending",
+            "created_at": order.created_at.isoformat() if order.created_at else "",
+            "total_amount": order.total_amount,
+            "estimated_delivery": order.estimated_delivery or "",
+            "items": items,
+        })
+    return jsonify({"orders": order_history})
+
+
 # DELIVERY TRACKING
 # -------------------------------
 
