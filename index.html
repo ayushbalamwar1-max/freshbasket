@@ -76,7 +76,8 @@
 
     <div class="header-search" role="search">
         <button type="button" id="searchButton" class="voice-search-button" aria-label="Search vegetables" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10" cy="10" r="7" fill="none"/><path d="M15 15L21 21"/></svg></button>
-        <input id="headerSearch" aria-label="Vegetable name" enterkeyhint="search" type="search" placeholder="Search vegetables" autocomplete="off">
+        <input id="headerSearch" aria-label="Vegetable name" enterkeyhint="search" type="search" placeholder="Search vegetables" autocomplete="off" aria-controls="searchSuggestions" aria-expanded="false">
+        <div id="searchSuggestions" class="search-suggestions" role="listbox" aria-label="Vegetable suggestions" hidden></div>
         <button id="voiceSearchButton" class="voice-search-button" type="button" aria-label="Search with voice" aria-pressed="false" title="Search with voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2Z"/></svg></button>
     </div>
 
@@ -230,6 +231,7 @@
         <span class="mobile-result-count" id="mobileResultCount">50 items</span>
     </div>
     <div class="catalog-toolbar">
+        <button id="addWishlistItems" class="wishlist-cart-shortcut" type="button" onclick="addWishlistToCart()" hidden>Add saved to cart</button>
         <label for="priceFilter">Price</label>
         <select id="priceFilter" aria-label="Filter vegetables by price">
             <option value="all">Any price</option>
@@ -426,6 +428,8 @@
 
         <p id="authMessage"></p>
         <p id="walletStatus" class="wallet-status"> Wallet &amp; rewards: Sign in to see your points.</p>
+        <button type="button" id="viewOrderHistoryButton" class="account-orders-button" hidden>My orders</button>
+        <section id="orderHistoryPanel" class="order-history-panel" aria-label="Order history" hidden><h3>Recent orders</h3><div id="orderHistoryList" aria-live="polite"></div></section>
 
     </div>
 
