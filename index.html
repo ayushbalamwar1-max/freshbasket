@@ -167,10 +167,10 @@
         <div class="leaf leaf-one">✦</div>
         <div class="leaf leaf-two">✦</div>
         <div class="basket">
-            <span class="produce broccoli">●</span>
-            <span class="produce tomato">●</span>
-            <span class="produce carrot">◆</span>
-            <span class="produce cabbage">●</span>
+            <span class="produce broccoli"><img src="/vegetable-images/broccoli.jpg" alt="" fetchpriority="high"></span>
+            <span class="produce tomato"><img src="/vegetable-images/tomato.jpg" alt="" fetchpriority="high"></span>
+            <span class="produce carrot"><img src="/vegetable-images/carrots.jpg" alt="" fetchpriority="high"></span>
+            <span class="produce cabbage"><img src="/vegetable-images/cabbage.jpg" alt="" fetchpriority="high"></span>
             <div class="basket-rim"></div>
         </div>
         <div class="ground"></div>
@@ -187,27 +187,27 @@
     <div class="categories">
 
         <div class="category active" data-category="all" onclick="filterCategory('all')">
-            <span class="category-art" aria-hidden="true">🥕</span>
+            <img class="category-art" src="/vegetable-images/tomato.jpg" alt="" loading="lazy">
             <h3>All Vegetables</h3>
         </div>
 
         <div class="category" data-category="leafy" onclick="filterCategory('leafy')">
-            <span class="category-art" aria-hidden="true">🥬</span>
+            <img class="category-art" src="/vegetable-images/spinach.jpg" alt="" loading="lazy">
             <h3>Leafy Vegetables</h3>
         </div>
 
         <div class="category" data-category="root" onclick="filterCategory('root')">
-            <span class="category-art" aria-hidden="true">🥔</span>
+            <img class="category-art" src="/vegetable-images/potatoes.jpg" alt="" loading="lazy">
             <h3>Root Vegetables</h3>
         </div>
 
         <div class="category" data-category="fresh" onclick="filterCategory('fresh')">
-            <span class="category-art" aria-hidden="true">🥦</span>
+            <img class="category-art" src="/vegetable-images/broccoli.jpg" alt="" loading="lazy">
             <h3>Fresh Vegetables</h3>
         </div>
 
         <div class="category" data-category="seasonal" onclick="filterCategory('seasonal')">
-            <span class="category-art" aria-hidden="true">🍅</span>
+            <img class="category-art" src="/vegetable-images/carrots.jpg" alt="" loading="lazy">
             <h3>Seasonal Picks</h3>
         </div>
 
@@ -244,11 +244,14 @@
             <option value="high">Price: high to low</option>
         </select>
     </div>
-    <div class="products" id="productList"></div>
+    <div class="products" id="productList" aria-busy="true"></div>
 </section>
 
-<section class="section extras-products" id="frequentlyBoughtSection" hidden><p class="section-kicker">Pairs well with your picks</p><h2>Frequently bought together</h2><div class="products compact-products" id="frequentlyBoughtList"></div></section>
+<section class="section extras-products" id="trendingSection" hidden><p class="section-kicker">Popular in recent orders</p><h2>Trending vegetables</h2><div class="products compact-products" id="trendingProductList"></div></section>
+<section class="section combo-packs-section" id="comboPacksSection" hidden><p class="section-kicker">Plan a week of fresh meals</p><h2>Weekly &amp; monthly combo packs</h2><div class="combo-pack-grid" id="comboPackList"></div></section>
+<section class="section extras-products" id="frequentlyBoughtSection" hidden><p class="section-kicker">Picked from your browsing and basket</p><h2>Recommended for you</h2><div class="products compact-products" id="frequentlyBoughtList"></div></section>
 <section class="section extras-products" id="recentlyViewedSection" hidden><p class="section-kicker">Your browsing history</p><h2>Recently viewed</h2><div class="products compact-products" id="recentProductList"></div></section>
+<section class="section customer-review-highlights" id="customerReviewSection" hidden><p class="section-kicker">FreshBasket community</p><h2>Customer reviews</h2><div class="customer-review-grid" id="customerReviewHighlights"></div></section>
 
 <section class="order-tracking-section" id="orderTracking">
     <div class="tracking-copy">
