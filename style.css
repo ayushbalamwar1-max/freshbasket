@@ -1705,3 +1705,10 @@ footer { background: #10291f; color: white; text-align: center; padding: 40px; l
 .header-search .voice-search-button.listening { color: #fff; background: #bd2842; }
 #shop { scroll-margin-top: 100px; }
 @media (max-width: 760px) { #shop { scroll-margin-top: 180px; } }
+
+
+/* Keep both search icons black on the winter search bar. */
+[data-theme="winter"] #searchButton,
+[data-theme="winter"] #voiceSearchButton:not(.listening) { color: #000; }
+[data-theme="winter"] #searchButton svg { fill: none; stroke: #000; }
+[data-theme="winter"] #voiceSearchButton:not(.listening) svg { fill: #000; }
